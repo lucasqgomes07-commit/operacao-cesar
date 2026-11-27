@@ -92,7 +92,7 @@ table{border-collapse:collapse;font-size:14px}td{padding:3px 8px 3px 0;vertical-
   <section id="setup" class="wrap">
     <div class="card">
       <h2>Jogar online</h2>
-      <p class="hint" style="margin-top:0">Cada agente no seu celular. Quem cria a sala precisa ficar com o jogo aberto.</p>
+      <p class="hint" style="margin-top:0">Cada agente no seu celular. Quem cria a sala precisa ficar com o jogo aberto (se fechar sem querer, entre de novo com o mesmo código).</p>
       <input type="text" id="myName" maxlength="14" placeholder="Seu nome de agente" autocomplete="off">
       <p class="hint" style="margin:10px 0 6px">Sua agência</p>
       <div class="ags" id="agPick"></div>
@@ -169,7 +169,7 @@ table{border-collapse:collapse;font-size:14px}td{padding:3px 8px 3px 0;vertical-
   </section>
 </div>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -365,44 +365,64 @@ $('#btnLocal').addEventListener('click',()=>{
   mode='local';S=newGame(ps);S.mode='local';act(S,ps[0].id,{t:'start',opts:{mode:$('#optMode').value,adv:$('#optAdv').checked}});render();
 });
 
-/* ---------- online (PeerJS) ---------- */
-const PRE='operacao-cesar-v2-';let peer=null,conns=[],hostConn=null,isHost=false;
-function cleanPeer(){try{conns.forEach(c=>c.close())}catch(e){}try{hostConn&&hostConn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}peer=null;conns=[];hostConn=null;isHost=false}
-function broadcast(){conns=conns.filter(c=>c.open);conns.forEach(c=>{try{c.send({t:'state',s:S})}catch(e){}})}
-function hostHandle(conn,msg){
-  if(!msg||typeof msg!=='object'||!S)return;const pid=String(conn.metadata&&conn.metadata.id||'');
+/* ---------- online (servidor de mensagens MQTT: funciona em 4G/5G e Wi-Fi) ---------- */
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'];
+const TBASE='operacao-cesar-lqg/v3/';
+let cli=null,isHost=false,room='',joinTimer=null,joinInfo=null;
+const T=k=>TBASE+room+'/'+k;
+function cleanNet(){clearTimeout(joinTimer);try{cli&&cli.end(true)}catch(e){}cli=null;isHost=false;joinInfo=null}
+function connectBroker(i,onReady,onFail){
+  if(typeof mqtt==='undefined'){onFail('Não deu para carregar o modo online. Verifique a internet.');return}
+  if(i>=BROKERS.length){onFail('Não consegui conectar ao servidor do jogo. Verifique a internet e tente de novo.');return}
+  let done=false;const c=mqtt.connect(BROKERS[i],{clientId:'oc_'+me+'_'+rnd(1e6),clean:true,connectTimeout:7000,reconnectPeriod:3000,keepalive:30});
+  const fail=()=>{if(done)return;done=true;try{c.end(true)}catch(e){}connectBroker(i+1,onReady,onFail)};
+  const t=setTimeout(fail,8000);
+  c.on('connect',()=>{if(done)return;done=true;clearTimeout(t);cli=c;c.on('message',onMsg);onReady()});
+  c.on('error',()=>{if(!done){clearTimeout(t);fail()}});
+}
+const pub=(k,obj,retain)=>{try{cli&&cli.publish(T(k),JSON.stringify(obj),{qos:1,retain:!!retain})}catch(e){}};
+function onMsg(topic,buf){
+  const k=topic.slice(T('').length);
+  if(!isHost&&k==='state'&&!buf.length){if(S){leave();setErr('Quem criou a sala encerrou a partida.')}return}
+  let m;try{m=JSON.parse(buf.toString())}catch(e){return}if(!m||typeof m!=='object')return;
+  if(isHost&&k==='up')return hostHandle(m);
+  if(!isHost&&k==='state'&&m.s&&Array.isArray(m.s.players))return clientState(m.s);
+  if(!isHost&&k==='flash'&&m.to===me){flashMsg=String(m.m);if(m.fatal){leave();setErr(String(m.m))}else render()}
+}
+function hostHandle(msg){
+  if(!S)return;const pid=String(msg.id||'');if(!pid)return;
   if(msg.t==='join'){const s=clone(S);if(!s.players.find(p=>p.id===pid)){
-      if(s.status!=='lobby'){conn.send({t:'err',m:'Essa partida já começou.'});return}
-      if(s.players.length>=4){conn.send({t:'err',m:'A sala está cheia (4 agências).'});return}
+      if(s.status!=='lobby'){pub('flash',{to:pid,m:'Essa partida já começou.',fatal:true});return}
+      if(s.players.length>=4){pub('flash',{to:pid,m:'A sala está cheia (4 agências).',fatal:true});return}
       let ag=(+msg.ag||0)%4;const used=s.players.map(p=>p.ag);if(used.includes(ag))ag=[0,1,2,3].find(i=>!used.includes(i));
-      s.players.push(newP(pid,String(msg.name||'Agente').slice(0,14),ag));s.players.sort((a,b)=>a.ag-b.ag);s.host=S.host}
+      s.players.push(newP(pid,String(msg.name||'Agente').slice(0,14),ag));s.players.sort((a,b)=>a.ag-b.ag)}
     commit(s);return}
-  if(msg.t==='act'&&msg.a&&typeof msg.a==='object'){if(msg.a.t==='start')return;const s=clone(S);const e=act(s,pid,msg.a);if(e){try{conn.send({t:'flash',m:e})}catch(x){}return}commit(s)}
+  if(msg.t==='act'&&msg.a&&typeof msg.a==='object'){if(msg.a.t==='start')return;const s=clone(S);const e=act(s,pid,msg.a);if(e){pub('flash',{to:pid,m:e});return}commit(s)}
+}
+function becomeHost(s){isHost=true;mode='online';S=s;cli.subscribe(T('up'),{qos:1});pub('state',{s:S},true);setErr('');render()}
+function clientState(s){
+  if(s.host===me&&!isHost){clearTimeout(joinTimer);try{cli.unsubscribe(T('state'))}catch(e){}becomeHost(s);return}   // quem criou voltou: retoma a sala
+  if(!s.players.find(p=>p.id===me)){
+    if(joinInfo&&!joinInfo.sent){joinInfo.sent=true;if(s.status!=='lobby'){clearTimeout(joinTimer);setErr('Essa partida já começou.');cleanNet();return}pub('up',{t:'join',id:me,name:joinInfo.name,ag:joinInfo.ag})}
+    return}
+  clearTimeout(joinTimer);mode='online';S=s;setErr('');render();
 }
 $('#btnCreate').addEventListener('click',()=>{
   const n=myName();if(!n){setErr('Digite seu nome de agente primeiro.');return}
-  const code=Array.from({length:4},()=>A[rnd(26)]).join('');setErr('Criando sala…');cleanPeer();peer=new Peer(PRE+code);
-  peer.on('open',()=>{isHost=true;mode='online';S=newGame([newP(me,n,myAg)]);S.code=code;setErr('');render()});
-  peer.on('connection',c=>{conns.push(c);c.on('data',m=>hostHandle(c,m));c.on('open',()=>{try{c.send({t:'state',s:S})}catch(e){}})});
-  peer.on('error',e=>{if(e&&e.type==='unavailable-id')setErr('Código em uso, tente de novo.');else if(!S)setErr('Não deu para criar a sala. Verifique a internet.')});
-  peer.on('disconnected',()=>{try{peer&&!peer.destroyed&&peer.reconnect()}catch(e){}});
+  cleanNet();room=Array.from({length:4},()=>A[rnd(26)]).join('');setErr('Criando sala…');
+  connectBroker(0,()=>{const s=newGame([newP(me,n,myAg)]);s.code=room;becomeHost(s)},m=>setErr(m));
 });
 $('#btnJoin').addEventListener('click',()=>{
   const n=myName();const code=norm($('#joinCode').value).slice(0,4);
   if(!n){setErr('Digite seu nome de agente primeiro.');return}if(code.length!==4){setErr('O código tem 4 letras.');return}
-  setErr('Procurando a sala…');cleanPeer();peer=new Peer();
-  const t=setTimeout(()=>{if(!S){setErr('Sala não encontrada. Confira o código e se quem criou está com o jogo aberto.');cleanPeer()}},12000);
-  peer.on('open',()=>{hostConn=peer.connect(PRE+code,{metadata:{id:me},reliable:true});
-    hostConn.on('open',()=>hostConn.send({t:'join',name:n,ag:myAg}));
-    hostConn.on('data',m=>{if(!m)return;if(m.t==='err'){clearTimeout(t);setErr(m.m);cleanPeer();return}if(m.t==='flash'){flashMsg=String(m.m);render();return}if(m.t==='state'&&m.s&&Array.isArray(m.s.players)){clearTimeout(t);mode='online';S=m.s;setErr('');render()}});
-    hostConn.on('close',()=>{if(S){leave();setErr('A sala foi encerrada ou a conexão caiu. Entre de novo com o código.')}})});
-  peer.on('error',e=>{if(e&&e.type==='peer-unavailable'){clearTimeout(t);setErr('Sala não encontrada. Confira o código e se quem criou está com o jogo aberto.');cleanPeer()}});
+  cleanNet();room=code;setErr('Procurando a sala…');joinInfo={name:n,ag:myAg,sent:false};
+  connectBroker(0,()=>{cli.subscribe([T('state'),T('flash')],{qos:1});joinTimer=setTimeout(()=>{if(!S){setErr('Sala não encontrada. Confira o código e se quem criou está com o jogo aberto.');cleanNet()}},12000)},m=>setErr(m));
 });
-function leave(){cleanPeer();S=null;mode=null;render()}
+function leave(){if(isHost&&cli){try{cli.publish(T('state'),'',{qos:1,retain:true})}catch(e){}}const c=cli;cli=null;setTimeout(()=>{try{c&&c.end()}catch(e){}},500);isHost=false;joinInfo=null;clearTimeout(joinTimer);S=null;mode=null;render()}
 $('#btnLeave1').addEventListener('click',leave);$('#btnLeave2').addEventListener('click',leave);
-function commit(ns){S=ns;if(mode==='online'&&isHost)broadcast();render()}
+function commit(ns){S=ns;if(mode==='online'&&isHost)pub('state',{s:S},true);render()}
 function dispatch(a){flashMsg='';
-  if(mode==='online'&&!isHost){try{hostConn&&hostConn.open?hostConn.send({t:'act',a}):flashMsg='Sem conexão com a sala.'}catch(e){flashMsg='Falha ao enviar a jogada.'}render();return}
+  if(mode==='online'&&!isHost){if(cli&&cli.connected)pub('up',{t:'act',id:me,a});else flashMsg='Sem conexão com a sala. Aguarde reconectar.';render();return}
   const s=clone(S);const e=act(s,mode==='online'?me:viewer(),a);if(e){flashMsg=e;render();return}commit(s)}
 $('#btnStart').addEventListener('click',()=>{const s=clone(S);const e=act(s,me,{t:'start',opts:{mode:$('#lobMode').value,adv:$('#lobAdv').checked}});if(e){$('#lobbyHint').textContent=e;return}commit(s)});
 
@@ -457,16 +477,21 @@ function rivalsSel(c,id){return `<select id="${id}">${opts(S.players.filter(p=>p
 function infUseUI(c,card,prefix){const kind=INF_CARDS.find(x=>x[0]===card)[2];
   if(kind==='e'){const ints=c.env.filter(e=>e.owner!==c.id);return ints.length?`<select id="${prefix}Env">${opts(ints,e=>`<option value="${e.id}">${envLabel(e)}</option>`)}</select>`:'<span class="hint">Você não tem envelope interceptado para usar a Escuta.</span>'}
   return rivalsSel(c,prefix+'T')}
+function stepsHTML(word,k,al){
+  const rows=[...word].map(ch=>{const P=A.indexOf(ch);if(al)return `<tr><td>${ch}</td><td>→</td><td><b>${al[P]}</b></td><td class="hint">pela Carta de Substituição</td></tr>`;const sum=P+k;const C=sum%26;
+    return `<tr><td>${ch} (${P})</td><td>+ ${k} = ${sum}${sum>=26?` → ${sum} mod 26 = ${C}`:''}</td><td>→</td><td><b>${A[C]}</b> (${C})</td></tr>`}).join('');
+  return `<details style="margin-top:8px"><summary>Ver a conta letra por letra</summary><p class="hint" style="margin:4px 0">A = 0, B = 1, …, Z = 25. Some a chave; se passar de 25, subtraia 26.</p><div class="scroll"><table style="white-space:nowrap">${rows}</table></div></details>`;
+}
 function workHTML(c,w){
-  if(w.kind==='emb'){const sub=w.method==='sub';return `<div class="box"><b>Missão: <span class="typer">${esc(w.word)}</span></b><p class="hint" style="margin:4px 0">${sub?'Cifre com o seu alfabeto secreto (Carta de Substituição, na sua ficha).':`Cifre com a sua chave atual k = ${c.key}: C = (P + ${c.key}) mod 26. Use a Roda de Cifra.`}</p><form class="row" data-f="embSubmit"><input type="text" name="text" placeholder="Texto cifrado" autocomplete="off"><button>Escrever no envelope</button></form>${w.msg?`<p class="err">${esc(w.msg)}</p>`:''}<button class="ghost sm" data-a="embQuit" style="margin-top:6px">Desistir da Missão</button></div>`}
-  if(w.kind==='qg'){const own=c.env.filter(e=>e.owner===c.id);return `<div class="box"><b>Entrega no QG ${AG[c.ag].n}</b><p class="hint" style="margin:4px 0">Decifre cada envelope (sem olhar a palavra). Certo: +3 PI (Substituição +4). Errado: +1 PI.</p>${own.map(e=>`<div class="env">${envLabel(e)}<br><b class="c">${esc(e.cipher)}</b><form class="row" data-f="qgSubmit" data-env="${e.id}" style="margin-top:6px"><input type="text" name="text" placeholder="Texto claro" autocomplete="off"><button>Decifrar</button></form></div>`).join('')||'<p class="hint">Todos entregues.</p>'}${w.res.map(r=>`<div class="hint">${esc(r)}</div>`).join('')}<button class="ghost sm" data-a="workDone" style="margin-top:8px">Concluir entregas</button></div>`}
+  if(w.kind==='emb'){const sub=w.method==='sub';return `<div class="box"><b>Missão: <span class="typer">${esc(w.word)}</span></b><p class="hint" style="margin:4px 0">${sub?'Cifre com o seu alfabeto secreto (Carta de Substituição, na sua ficha).':`Cifre com a sua chave atual k = ${c.key}: C = (P + ${c.key}) mod 26. Use a Roda de Cifra.`}</p><form class="row" data-f="embSubmit"><input type="text" name="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Texto cifrado" autocomplete="off"><button>Escrever no envelope</button></form>${w.msg?`<p class="err">${esc(w.msg)}</p>`:''}${w.tries>=1?stepsHTML(w.word,sub?null:c.key,sub?S.alphas[c.ag]:null):''}<button class="ghost sm" data-a="embQuit" style="margin-top:6px">Desistir da Missão</button></div>`}
+  if(w.kind==='qg'){const own=c.env.filter(e=>e.owner===c.id);return `<div class="box"><b>Entrega no QG ${AG[c.ag].n}</b><p class="hint" style="margin:4px 0">Decifre cada envelope (sem olhar a palavra). Certo: +3 PI (Substituição +4). Errado: +1 PI.</p>${own.map(e=>`<div class="env">${envLabel(e)}<br><b class="c">${esc(e.cipher)}</b><form class="row" data-f="qgSubmit" data-env="${e.id}" style="margin-top:6px"><input type="text" name="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Texto claro" autocomplete="off"><button>Decifrar</button></form></div>`).join('')||'<p class="hint">Todos entregues.</p>'}${w.res.map(r=>`<div class="hint">${esc(r)}</div>`).join('')}<button class="ghost sm" data-a="workDone" style="margin-top:8px">Concluir entregas</button></div>`}
   if(w.kind==='lab'){const e=c.env.find(x=>x.id===w.envId);const left=w.allow-w.used;
     return `<div class="box"><b>Laboratório: força bruta</b><div class="env">${envLabel(e)}<br><b class="c">${esc(e.cipher)}</b>${e.first?`<br>Escuta: começa com <b>${esc(e.word[0])}</b>`:''}</div><p class="hint" style="margin:8px 0 4px">Testes restantes: <b>${left}</b>. Toque nas chaves para testar.</p><div class="chips">${Array.from({length:25},(_,i)=>i+1).map(k=>`<button class="chip ${e.tested.includes(k)?'done':''}" data-a="labTest" data-k="${k}" ${e.tested.includes(k)||left<1?'disabled':''}>${k}</button>`).join('')}</div>
       <table style="margin-top:8px">${e.tested.slice().sort((a,b)=>a-b).map(k=>`<tr><td>k = ${k}</td><td class="typer" style="font-size:17px">${esc(caesar(e.cipher,-k))}</td></tr>`).join('')}</table>
-      <form class="row" data-f="labGuess" style="margin-top:8px"><input type="text" name="text" placeholder="Anunciar a palavra" autocomplete="off"><button>Anunciar</button></form><button class="ghost sm" data-a="workDone" style="margin-top:6px">Sair do Laboratório sem anunciar</button></div>`}
+      <form class="row" data-f="labGuess" style="margin-top:8px"><input type="text" name="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Anunciar a palavra" autocomplete="off"><button>Anunciar</button></form><button class="ghost sm" data-a="workDone" style="margin-top:6px">Sair do Laboratório sem anunciar</button></div>`}
   if(w.kind==='labsub'){const e=c.env.find(x=>x.id===w.envId);const letters=[...new Set(e.cipher)];
     return `<div class="box"><b>Laboratório: análise de frequência</b><div class="env">${envLabel(e)}<br><b class="c">${esc(e.cipher)}</b> (${e.cipher.length} letras)<br>Reveladas: ${Object.entries(e.rev).map(([k,v])=>`${esc(k)}→${esc(v)}`).join(', ')||'nenhuma'}${e.first?`<br>Escuta: começa com <b>${esc(e.word[0])}</b>`:''}<br>Parcial: <b class="c">${esc(e.cipher.split('').map(ch=>e.rev[ch]||'_').join(' '))}</b></div><p class="hint" style="margin:8px 0 4px">${w.freq?'Carta de Frequência: aponte uma letra cifrada e o dono revela a letra clara.':'Carta usada.'} Letras mais comuns em português: ${FREQ}</p>${w.freq?`<div class="chips">${letters.map(L=>`<button class="chip" data-a="labFreq" data-l="${L}" ${e.rev[L]?'disabled':''}>${L}</button>`).join('')}</div>`:''}
-      <form class="row" data-f="labGuess" style="margin-top:8px"><input type="text" name="text" placeholder="Anunciar a palavra" autocomplete="off"><button>Anunciar</button></form><button class="ghost sm" data-a="workDone" style="margin-top:6px">Sair sem anunciar</button></div>`}
+      <form class="row" data-f="labGuess" style="margin-top:8px"><input type="text" name="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Anunciar a palavra" autocomplete="off"><button>Anunciar</button></form><button class="ghost sm" data-a="workDone" style="margin-top:6px">Sair sem anunciar</button></div>`}
   if(w.kind==='inf2')return `<div class="box"><b>Coruja: fique com 1 Informante</b>${w.cards.map((cd,i)=>`<div class="icard"><b>${esc(cd)}</b> · ${esc(INF_CARDS.find(x=>x[0]===cd)[1])}<br><button class="sm" data-a="infPick" data-i="${i}" style="margin-top:6px">Ficar com esta</button></div>`).join('')}</div>`;
   if(w.kind==='inf'){const def=INF_CARDS.find(x=>x[0]===w.card);return `<div class="box"><b>Informante: ${esc(w.card)}</b><p class="hint" style="margin:4px 0 8px">${esc(def[1])}</p><div class="row">${infUseUI(c,w.card,'wi')}<button data-a="infUse">Usar agora</button></div><div class="row" style="margin-top:6px"><button class="ghost sm" data-a="infKeep" ${c.hand.length>=3?'disabled':''}>Guardar na mão (${c.hand.length}/3)</button><button class="ghost sm" data-a="infDrop">Descartar</button></div></div>`}
   if(w.kind==='steal'){const t=P(S,w.target);return `<div class="box red"><b>Escolha 1 envelope de ${esc(t.name)}</b><p class="hint">Você vê só a etiqueta, não a Missão.</p><div class="row">${t.env.map(e=>`<button data-a="steal" data-env="${e.id}">${envLabel(e)}</button>`).join('')}</div></div>`}
@@ -537,7 +562,7 @@ function drawDisk(){const k=+$('#kSlide').value;$('#kVal').textContent=k;$('#abc
 $('#kSlide').addEventListener('input',drawDisk);$('#tryTxt').addEventListener('input',drawDisk);drawDisk();
 
 render();
-if(typeof Peer==='function'){$('#onlineNote').textContent='Crie uma sala e mande o código, ou entre com o código que te mandaram.';$('#onlineBox').classList.remove('hide')}
+if(typeof mqtt!=='undefined'){$('#onlineNote').textContent='Crie uma sala e mande o código, ou entre com o código que te mandaram.';$('#onlineBox').classList.remove('hide')}
 else $('#onlineNote').textContent='Não deu para carregar o modo online (verifique a internet). Você ainda pode jogar neste aparelho.';
 window.__oc={act,setupGame,get S(){return S},CELLS};
 }
