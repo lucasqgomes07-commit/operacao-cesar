@@ -365,64 +365,71 @@ $('#btnLocal').addEventListener('click',()=>{
   mode='local';S=newGame(ps);S.mode='local';act(S,ps[0].id,{t:'start',opts:{mode:$('#optMode').value,adv:$('#optAdv').checked}});render();
 });
 
-/* ---------- online (servidor de mensagens MQTT: funciona em 4G/5G e Wi-Fi) ---------- */
+/* ---------- online (servidores de mensagens MQTT: funciona em 4G/5G e Wi-Fi) ---------- */
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'];
-const TBASE='operacao-cesar-lqg/v3/';
-let cli=null,isHost=false,room='',joinTimer=null,joinInfo=null;
+const TBASE='operacao-cesar-lqg/v4/';
+let clis=[],subs=[],isHost=false,room='',joinTimer=null,helloTimer=null,joinInfo=null,seen=new Set();
 const T=k=>TBASE+room+'/'+k;
-function cleanNet(){clearTimeout(joinTimer);try{cli&&cli.end(true)}catch(e){}cli=null;isHost=false;joinInfo=null}
-function connectBroker(i,onReady,onFail){
+const mid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+function cleanNet(){clearTimeout(joinTimer);clearInterval(helloTimer);clis.forEach(c=>{try{c.end(true)}catch(e){}});clis=[];subs=[];isHost=false;joinInfo=null}
+function connectAll(onFirst,onFail){
   if(typeof mqtt==='undefined'){onFail('Não deu para carregar o modo online. Verifique a internet.');return}
-  if(i>=BROKERS.length){onFail('Não consegui conectar ao servidor do jogo. Verifique a internet e tente de novo.');return}
-  let done=false;const c=mqtt.connect(BROKERS[i],{clientId:'oc_'+me+'_'+rnd(1e6),clean:true,connectTimeout:7000,reconnectPeriod:3000,keepalive:30});
-  const fail=()=>{if(done)return;done=true;try{c.end(true)}catch(e){}connectBroker(i+1,onReady,onFail)};
-  const t=setTimeout(fail,8000);
-  c.on('connect',()=>{if(done)return;done=true;clearTimeout(t);cli=c;c.on('message',onMsg);onReady()});
-  c.on('error',()=>{if(!done){clearTimeout(t);fail()}});
+  let first=false,failed=0;
+  BROKERS.forEach(u=>{let c;try{c=mqtt.connect(u,{clientId:'oc_'+me+'_'+rnd(1e6),clean:true,connectTimeout:8000,reconnectPeriod:4000,keepalive:30})}catch(e){if(++failed===BROKERS.length)onFail('Não consegui conectar ao servidor do jogo.');return}
+    let ok=false;const t=setTimeout(()=>{if(!ok&&++failed===BROKERS.length&&!first)onFail('Não consegui conectar ao servidor do jogo. Verifique a internet e tente de novo.')},9000);
+    c.on('connect',()=>{ok=true;clearTimeout(t);if(!clis.includes(c)){clis.push(c);c.on('message',onMsg)}if(subs.length)c.subscribe(subs.map(T),{qos:1});if(!first){first=true;onFirst()}});
+    c.on('error',()=>{});
+  });
 }
-const pub=(k,obj,retain)=>{try{cli&&cli.publish(T(k),JSON.stringify(obj),{qos:1,retain:!!retain})}catch(e){}};
+function subscribe(keys){subs=keys;clis.forEach(c=>{try{c.subscribe(keys.map(T),{qos:1})}catch(e){}})}
+function pub(k,obj){obj.mid=obj.mid||mid();const p=JSON.stringify(obj);clis.forEach(c=>{try{if(c.connected)c.publish(T(k),p,{qos:1})}catch(e){}})}
 function onMsg(topic,buf){
-  const k=topic.slice(T('').length);
-  if(!isHost&&k==='state'&&!buf.length){if(S){leave();setErr('Quem criou a sala encerrou a partida.')}return}
   let m;try{m=JSON.parse(buf.toString())}catch(e){return}if(!m||typeof m!=='object')return;
+  if(m.mid){if(seen.has(m.mid))return;seen.add(m.mid);if(seen.size>500)seen=new Set([...seen].slice(-200))}
+  const k=topic.slice(T('').length);
   if(isHost&&k==='up')return hostHandle(m);
-  if(!isHost&&k==='state'&&m.s&&Array.isArray(m.s.players))return clientState(m.s);
+  if(!isHost&&k==='state'){if(m.closed){if(S){leave();setErr('Quem criou a sala encerrou a partida.')}return}if(m.s&&Array.isArray(m.s.players))clientState(m.s);return}
   if(!isHost&&k==='flash'&&m.to===me){flashMsg=String(m.m);if(m.fatal){leave();setErr(String(m.m))}else render()}
 }
+const saveRoom=()=>{try{if(isHost&&S)localStorage.setItem('oc2_room_'+room,JSON.stringify(S))}catch(e){}};
 function hostHandle(msg){
-  if(!S)return;const pid=String(msg.id||'');if(!pid)return;
-  if(msg.t==='join'){const s=clone(S);if(!s.players.find(p=>p.id===pid)){
+  if(!S)return;const pid=String(msg.id||'');if(!pid||pid===me)return;
+  if(msg.t==='hello'){const s=clone(S);if(!s.players.find(p=>p.id===pid)){
       if(s.status!=='lobby'){pub('flash',{to:pid,m:'Essa partida já começou.',fatal:true});return}
       if(s.players.length>=4){pub('flash',{to:pid,m:'A sala está cheia (4 agências).',fatal:true});return}
       let ag=(+msg.ag||0)%4;const used=s.players.map(p=>p.ag);if(used.includes(ag))ag=[0,1,2,3].find(i=>!used.includes(i));
-      s.players.push(newP(pid,String(msg.name||'Agente').slice(0,14),ag));s.players.sort((a,b)=>a.ag-b.ag)}
-    commit(s);return}
+      s.players.push(newP(pid,String(msg.name||'Agente').slice(0,14),ag));s.players.sort((a,b)=>a.ag-b.ag);commit(s)}
+    else pub('state',{s:S});return}
   if(msg.t==='act'&&msg.a&&typeof msg.a==='object'){if(msg.a.t==='start')return;const s=clone(S);const e=act(s,pid,msg.a);if(e){pub('flash',{to:pid,m:e});return}commit(s)}
 }
-function becomeHost(s){isHost=true;mode='online';S=s;cli.subscribe(T('up'),{qos:1});pub('state',{s:S},true);setErr('');render()}
+function becomeHost(s){isHost=true;mode='online';S=s;subscribe(['up']);commit(S);setErr('')}
 function clientState(s){
-  if(s.host===me&&!isHost){clearTimeout(joinTimer);try{cli.unsubscribe(T('state'))}catch(e){}becomeHost(s);return}   // quem criou voltou: retoma a sala
-  if(!s.players.find(p=>p.id===me)){
-    if(joinInfo&&!joinInfo.sent){joinInfo.sent=true;if(s.status!=='lobby'){clearTimeout(joinTimer);setErr('Essa partida já começou.');cleanNet();return}pub('up',{t:'join',id:me,name:joinInfo.name,ag:joinInfo.ag})}
-    return}
+  if(!s.players.find(p=>p.id===me))return;               // ainda não entrou: o criador vai incluir
+  if(S&&S.code===s.code&&(s.seq||0)<(S.seq||0))return;  // estado antigo
   clearTimeout(joinTimer);mode='online';S=s;setErr('');render();
 }
 $('#btnCreate').addEventListener('click',()=>{
   const n=myName();if(!n){setErr('Digite seu nome de agente primeiro.');return}
   cleanNet();room=Array.from({length:4},()=>A[rnd(26)]).join('');setErr('Criando sala…');
-  connectBroker(0,()=>{const s=newGame([newP(me,n,myAg)]);s.code=room;becomeHost(s)},m=>setErr(m));
+  connectAll(()=>{const s=newGame([newP(me,n,myAg)]);s.code=room;s.seq=0;becomeHost(s)},m=>setErr(m));
 });
 $('#btnJoin').addEventListener('click',()=>{
   const n=myName();const code=norm($('#joinCode').value).slice(0,4);
   if(!n){setErr('Digite seu nome de agente primeiro.');return}if(code.length!==4){setErr('O código tem 4 letras.');return}
-  cleanNet();room=code;setErr('Procurando a sala…');joinInfo={name:n,ag:myAg,sent:false};
-  connectBroker(0,()=>{cli.subscribe([T('state'),T('flash')],{qos:1});joinTimer=setTimeout(()=>{if(!S){setErr('Sala não encontrada. Confira o código e se quem criou está com o jogo aberto.');cleanNet()}},12000)},m=>setErr(m));
+  cleanNet();room=code;
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('oc2_room_'+code)||'null')}catch(e){}
+  if(saved&&saved.host===me&&Array.isArray(saved.players)){setErr('Retomando a sua sala…');connectAll(()=>becomeHost(saved),m=>setErr(m));return}
+  setErr('Procurando a sala…');joinInfo={name:n,ag:myAg};
+  connectAll(()=>{subscribe(['state','flash']);const hello=()=>pub('up',{t:'hello',id:me,name:joinInfo?joinInfo.name:n,ag:joinInfo?joinInfo.ag:myAg});hello();
+    helloTimer=setInterval(()=>{if(!S)hello();else clearInterval(helloTimer)},2500);setTimeout(hello,1200);
+    joinTimer=setTimeout(()=>{if(!S){setErr('Sala não encontrada. Confira o código e se quem criou está com o jogo aberto.');cleanNet()}},15000)},m=>setErr(m));
 });
-function leave(){if(isHost&&cli){try{cli.publish(T('state'),'',{qos:1,retain:true})}catch(e){}}const c=cli;cli=null;setTimeout(()=>{try{c&&c.end()}catch(e){}},500);isHost=false;joinInfo=null;clearTimeout(joinTimer);S=null;mode=null;render()}
+setInterval(()=>{if(mode==='online'&&!isHost&&S&&clis.length)pub('up',{t:'hello',id:me})},15000); // ressincroniza se perder algo
+function leave(){if(isHost&&clis.length){pub('state',{closed:true});try{localStorage.removeItem('oc2_room_'+room)}catch(e){}}const cs=clis;clis=[];setTimeout(()=>cs.forEach(c=>{try{c.end()}catch(e){}}),600);clearInterval(helloTimer);clearTimeout(joinTimer);subs=[];isHost=false;joinInfo=null;S=null;mode=null;render()}
 $('#btnLeave1').addEventListener('click',leave);$('#btnLeave2').addEventListener('click',leave);
-function commit(ns){S=ns;if(mode==='online'&&isHost)pub('state',{s:S},true);render()}
+function commit(ns){S=ns;if(mode==='online'&&isHost){S.seq=(S.seq||0)+1;saveRoom();pub('state',{s:S})}render()}
 function dispatch(a){flashMsg='';
-  if(mode==='online'&&!isHost){if(cli&&cli.connected)pub('up',{t:'act',id:me,a});else flashMsg='Sem conexão com a sala. Aguarde reconectar.';render();return}
+  if(mode==='online'&&!isHost){if(clis.some(c=>c.connected))pub('up',{t:'act',id:me,a});else flashMsg='Sem conexão com a sala. Aguarde reconectar.';render();return}
   const s=clone(S);const e=act(s,mode==='online'?me:viewer(),a);if(e){flashMsg=e;render();return}commit(s)}
 $('#btnStart').addEventListener('click',()=>{const s=clone(S);const e=act(s,me,{t:'start',opts:{mode:$('#lobMode').value,adv:$('#lobAdv').checked}});if(e){$('#lobbyHint').textContent=e;return}commit(s)});
 
