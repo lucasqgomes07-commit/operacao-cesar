@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operação César</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: dossiê de espionagem de Belém nos anos 60, claro e jogável
+   IDEA: o tabuleiro da cidade com 40 casas em volta e a mesa de operações no centro
+   PICTURE: o próprio tabuleiro, com QGs nos cantos e os peões das agências
+   COLOUR and TYPE: azul-marinho do jogo, vermelho de carimbo, dourado do título; Special Elite + IBM Plex Sans
+   LAYOUT: tabuleiro em cima, painel do turno e ficha secreta ao lado (embaixo no celular) */
+:root{color-scheme:dark;--bg:#141a26;--panel:#1d2535;--line:#2e3a52;--ink:#f2efe6;--mute:#aab3c5;--red:#e0483e;--gold:#e0b93a;--teal:#3ccbb0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(14px,3vw,34px) max(3vw,10px);max-width:1280px;margin:0 auto}
+h1,h2,.typer{font-family:"Special Elite","Courier New",monospace;font-weight:400}
+h1{font-size:clamp(30px,5.5vw,46px);line-height:1.05;margin:0}
+h2{font-size:21px;margin:0 0 8px}
+h3{font-size:16px;margin:14px 0 6px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:12px}
+.stamp{border:2px solid var(--red);color:var(--red);font:14px "Special Elite",monospace;padding:2px 8px;transform:rotate(-4deg);border-radius:4px}
+.tag{color:var(--mute);font-size:14px;margin-left:auto}
+.wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stack{display:grid;gap:14px}
+.board{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));grid-template-rows:repeat(11,minmax(0,1fr));gap:2px;aspect-ratio:1;background:#0d121b;padding:4px;border-radius:12px;border:1px solid var(--line)}
+.cell{border-radius:4px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:1px;cursor:pointer;overflow:hidden;border:0;color:#14181f;font:700 clamp(8px,1.5vw,12px)/1.05 "IBM Plex Sans",sans-serif;min-height:0}
+.cell.sel{outline:2px solid #fff;outline-offset:-2px}
+.cell.cur{box-shadow:inset 0 0 0 2px var(--red)}
+.cell .lb{padding-top:1px;text-align:center}
+.toks{display:flex;flex-wrap:wrap;justify-content:center;gap:1px}
+.tk{width:clamp(9px,2vw,15px);height:clamp(9px,2vw,15px);border-radius:50%;border:1.5px solid #fff;box-shadow:0 1px 2px #000a}
+.center{grid-row:2/11;grid-column:2/11;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;gap:4px}
+.center .big{font:clamp(18px,4vw,30px)/1 "Special Elite",monospace;color:var(--gold)}
+.center .sm{font-size:clamp(11px,1.8vw,14px);color:var(--mute)}
+.cellinfo{margin-top:8px;font-size:14px;color:var(--mute);min-height:2.6em}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+button{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:0;background:var(--gold);color:#1b1606;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.red{background:var(--red);color:#fff}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+input[type=text],select{font:16px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#0f1520;color:var(--ink);width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>input{flex:1 1 150px}
+.hint{color:var(--mute);font-size:14px}
+.err{color:var(--red);font-size:14px;min-height:1.3em}
+.turnhead{display:flex;align-items:center;gap:12px}
+.die{width:52px;height:52px;flex:none;background:#fff;border-radius:10px;display:grid;place-items:center;font:700 26px "IBM Plex Sans";color:#14181f;box-shadow:0 3px 0 #0007}
+.die.roll{animation:rl .45s}@keyframes rl{0%{transform:rotate(-35deg) scale(.7)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.die.roll{animation:none}}
+.box{border:2px dashed var(--gold);border-radius:12px;padding:12px;margin-top:12px}
+.box.red{border-color:var(--red)}
+.cipher{font:clamp(22px,5vw,30px)/1.15 "Special Elite",monospace;letter-spacing:.1em;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{min-width:40px;min-height:40px;border-radius:8px;background:#0f1520;border:1px solid var(--line);color:var(--ink);font:600 15px "IBM Plex Sans";padding:0 6px}
+.chip.done{background:#24324a;color:var(--mute)}
+.res{padding:9px 11px;border-radius:10px;background:#0f1520;margin-top:10px;font-size:15px}
+.pl{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;background:#0f1520}
+.pl.now{outline:2px solid var(--gold)}
+.pl .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:18px;height:18px;border-radius:50%;flex:none;border:2px solid #fff}
+.pibar{width:70px;height:8px;border-radius:4px;background:#2a3348;overflow:hidden}.pibar i{display:block;height:100%;background:var(--gold)}
+.env{background:#efe6cf;color:#1b1f28;border-radius:8px;padding:8px 10px;margin-top:6px;font-size:14px}
+.env b.c{font:18px "Special Elite",monospace;letter-spacing:.08em}
+.icard{background:#2b2442;border-radius:8px;padding:8px 10px;margin-top:6px;font-size:14px}
+.secret{position:relative}
+.cover{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;text-align:center}
+.abc{display:grid;grid-template-columns:repeat(26,22px);gap:2px;font:600 14px/22px "IBM Plex Sans";text-align:center;width:max-content}
+.abc span{background:#0f1520;border-radius:4px}.abc.b span{background:#3a2f12;color:var(--gold)}
+.scroll{overflow-x:auto;padding-bottom:4px}
+input[type=range]{width:100%;accent-color:var(--gold);min-height:40px}
+.log{font-size:13px;color:var(--mute);margin:8px 0 0;padding-left:18px;max-height:180px;overflow:auto}
+details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.ags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ag{display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px;background:#0f1520;border:2px solid transparent;color:var(--ink);font-weight:600;text-align:left;min-height:48px}
+.ag.sel{border-color:var(--gold)}
+.win{font:clamp(26px,5vw,40px)/1.1 "Special Elite",monospace;color:var(--gold)}
+.hide{display:none!important}
+table{border-collapse:collapse;font-size:14px}td{padding:3px 8px 3px 0;vertical-align:top}
+</style>
+</head>
+<body>
+<div class="band">
+  <div class="top"><h1>Operação César</h1><span class="stamp">CONFIDENCIAL</span><span class="tag" id="roomTag"></span></div>
+
+  <!-- INÍCIO -->
+  <section id="setup" class="wrap">
+    <div class="card">
+      <h2>Jogar online</h2>
+      <p class="hint" style="margin-top:0">Cada agente no seu celular. Quem cria a sala precisa ficar com o jogo aberto.</p>
+      <input type="text" id="myName" maxlength="14" placeholder="Seu nome de agente" autocomplete="off">
+      <p class="hint" style="margin:10px 0 6px">Sua agência</p>
+      <div class="ags" id="agPick"></div>
+      <p class="hint" id="onlineNote" style="margin:12px 0 8px">Carregando o modo online…</p>
+      <div id="onlineBox" class="hide">
+        <div class="row" style="margin-bottom:8px"><button id="btnCreate">Criar sala</button></div>
+        <div class="row"><input type="text" id="joinCode" maxlength="4" placeholder="Código da sala" autocomplete="off"><button class="ghost" id="btnJoin">Entrar</button></div>
+      </div>
+      <p class="err" id="setupErr"></p>
+    </div>
+    <div class="card">
+      <h2>Jogar neste aparelho</h2>
+      <p class="hint" style="margin-top:0">2 a 4 agentes passando o celular. Cada um vê a própria ficha só na sua vez.</p>
+      <div class="stack" id="localNames" style="gap:8px"></div>
+      <h3>Variante</h3>
+      <select id="optMode"><option value="normal">Normal: 12 PI, Substituição a partir da rodada 6</option><option value="iniciante">Iniciante: chaves 1 a 10, missões de até 5 letras, sem Substituição</option><option value="rapida">Partida rápida: 8 PI, Substituição a partir da rodada 3</option></select>
+      <label class="row hint" style="margin-top:8px"><input type="checkbox" id="optAdv" style="width:20px;height:20px"> Modo avançado (habilidades das agências)</label>
+      <div class="row" style="margin-top:10px"><button class="ghost" id="btnLocal">Começar aqui</button></div>
+    </div>
+  </section>
+
+  <!-- SALA -->
+  <section id="lobby" class="card hide" style="max-width:600px">
+    <h2>Sala <span id="lobbyCode" class="typer"></span></h2>
+    <p class="hint" style="margin-top:0">Mande o código para os amigos. Eles abrem este mesmo site, escolhem a agência e entram com o código.</p>
+    <div class="stack" id="lobbyPlayers" style="gap:6px"></div>
+    <div id="hostOpts">
+      <h3>Variante</h3>
+      <select id="lobMode"><option value="normal">Normal</option><option value="iniciante">Iniciante</option><option value="rapida">Partida rápida</option></select>
+      <label class="row hint" style="margin-top:8px"><input type="checkbox" id="lobAdv" style="width:20px;height:20px"> Modo avançado (habilidades das agências)</label>
+    </div>
+    <div class="row" style="margin-top:12px"><button id="btnStart">Começar missão</button><button class="ghost" id="btnLeave1">Sair</button></div>
+    <p class="hint" id="lobbyHint"></p>
+  </section>
+
+  <!-- JOGO -->
+  <section id="game" class="wrap hide">
+    <div>
+      <div class="board" id="board"></div>
+      <div class="cellinfo" id="cellInfo">Toque numa casa para ver o nome e a ação.</div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="stack">
+      <div class="card" id="turnCard"></div>
+      <div class="card secret" id="fichaCard"></div>
+      <div class="card">
+        <h2>Agentes</h2>
+        <div class="stack" id="players" style="gap:6px"></div>
+        <ul class="log" id="log"></ul>
+        <div class="row" style="margin-top:10px"><button class="ghost sm" id="btnLeave2">Sair da partida</button></div>
+      </div>
+      <div class="card">
+        <h2>Roda de Cifra</h2>
+        <label class="hint" for="kSlide">Chave k = <b id="kVal">3</b></label>
+        <input type="range" id="kSlide" min="0" max="25" value="3">
+        <div class="scroll"><div class="abc" id="abcTop"></div><div class="abc b" id="abcBot" style="margin-top:2px"></div></div>
+        <input type="text" id="tryTxt" placeholder="Teste uma palavra" style="margin-top:8px" autocomplete="off">
+        <p class="hint" id="tryOut" style="margin-bottom:0"></p>
+      </div>
+      <details class="card"><summary>Resumo das regras</summary>
+        <table class="hint">
+          <tr><td><b>Turno</b></td><td>Role 1 dado e ande no sentido horário. Faça a ação da casa (opcional). Se houver agente na casa, pode abordá-lo.</td></tr>
+          <tr><td><b>Embaixada</b></td><td>Compre uma Missão (se tiver menos de 3 envelopes) e cifre a palavra com a sua chave.</td></tr>
+          <tr><td><b>Seu QG</b></td><td>Entregue envelopes decifrando: certo +3 PI (Substituição +4), errado +1. Ninguém aborda no QG do dono.</td></tr>
+          <tr><td><b>Laboratório</b></td><td>César: role o dado e teste essa quantidade de chaves. Substituição: carta de Frequência revela uma letra. Acertou a palavra: +2 PI e o dono perde 1.</td></tr>
+          <tr><td><b>Abordagem</b></td><td>Os dois rolam 1 dado. Maior vence e pega 1 envelope à escolha. Empate falha.</td></tr>
+          <tr><td><b>Informante</b></td><td>Pista sobre a chave de um rival. Use agora ou guarde (máximo 3).</td></tr>
+          <tr><td><b>Esconderijo</b></td><td>Troque a sua chave ou adote o Protocolo Substituição (perde o próximo turno).</td></tr>
+          <tr><td><b>Túnel</b></td><td>Saia no outro túnel da mesma letra.</td></tr>
+          <tr><td><b>Vitória</b></td><td>12 PI (8 na partida rápida). Se ninguém chegar até o fim da rodada 12, vence quem tiver mais PI; desempate por envelopes quebrados.</td></tr>
+        </table>
+      </details>
+    </div>
+  </section>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const rnd=n=>Math.floor(Math.random()*n);
+const d6=()=>1+rnd(6);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const caesar=(w,k)=>w.replace(/[A-Z]/g,c=>A[((A.indexOf(c)+k)%26+26)%26]);
+const subEnc=(w,al)=>w.replace(/[A-Z]/g,c=>al[A.indexOf(c)]);
+const subDec=(w,al)=>w.replace(/[A-Z]/g,c=>A[al.indexOf(c)]);
+const norm=s=>String(s??'').toUpperCase().normalize('NFD').replace(/[^A-Z]/g,'');
+
+/* ---------- dados do jogo (iguais ao repositório) ---------- */
+const AG=[
+ {n:'Corvo',c:'#5b6170',agent:'Agente Noir',hab:'Uma vez por partida, evite uma abordagem (o atacante não rola).'},
+ {n:'Raposa',c:'#e07a1f',agent:'Agente Rubra',hab:'No Laboratório, teste 1 chave a mais do que o dado indicar.'},
+ {n:'Coruja',c:'#2f6fb3',agent:'Agente Vigília',hab:'Ao comprar Informante, compre 2, fique com 1 e devolva a outra ao fundo.'},
+ {n:'Jaguar',c:'#2e8b57',agent:'Agente Mata',hab:'Uma vez por partida, role 2 dados no movimento e some.'}];
+const STREETS=['Av. Presidente Vargas','Rua da Doca','Trav. do Farol','Rua do Comércio','Av. Nazaré','Rua dos Mercadores','Boulevard Castilhos','Rua da Estação','Av. Portuária','Rua do Teatro','Trav. das Mangueiras','Rua da Catedral','Av. Almirante','Rua do Cais'];
+const EMB=['Embaixada do Norte','Embaixada do Leste','Embaixada do Sul','Embaixada do Oeste'];
+const LABS=['Laboratório da Universidade','Laboratório do Porto','Laboratório da Estação','Laboratório do Observatório'];
+const INFS=['Mercado Ver-o-Peso','Café Central','Banca de Jornal','Feira do Açaí'];
+const EVS=['Praça da República','Estação Ferroviária','Cais do Porto','Teatro da Paz'];
+const CELLS=(()=>{const out=[];let st=0,em=0,lb=0,inf=0,ev=0;const pat=['rua','informante','embaixada','rua','tunel','evento','laboratorio','rua','x'];
+ for(let s=0;s<4;s++){out.push({t:'qg',n:'QG '+AG[s].n,ag:s});
+  for(const t0 of pat){let t=t0;if(t==='x')t=(s===0||s===2)?'esconderijo':'rua';
+   const n=t==='rua'?STREETS[st++]:t==='embaixada'?EMB[em++]:t==='laboratorio'?LABS[lb++]:t==='informante'?INFS[inf++]:t==='evento'?EVS[ev++]:t==='tunel'?'Túnel '+'ABAB'[s]:'Esconderijo';
+   out.push({t,n,tl:t==='tunel'?'ABAB'[s]:null})}}return out})();
+const TS={qg:['QG',null],rua:['Rua','#e9e2cf'],embaixada:['Embaixada','#f2c94c'],laboratorio:['Laboratório','#7fb3d5'],informante:['Informante','#c39bd3'],evento:['Evento','#f1948a'],tunel:['Túnel','#a9a9a9'],esconderijo:['Esconderijo','#82c99a']};
+const SHORT={rua:'',embaixada:'Emb',laboratorio:'Lab',informante:'Inf',evento:'Ev',esconderijo:'Esc'};
+const ACT_TXT={qg:'No QG da sua agência: entregue envelopes. QG de outra agência funciona como rua.',rua:'Sem ação. Só abordagem, se houver alguém.',embaixada:'Compre 1 Missão e cifre a palavra com a sua chave.',laboratorio:'Tente quebrar um envelope que você interceptou.',informante:'Compre 1 Carta Informante.',evento:'Compre 1 Carta de Evento e resolva na hora.',tunel:'Se parar aqui, pode sair no outro túnel da mesma letra.',esconderijo:'Troque a sua chave ou adote o Protocolo Substituição.'};
+const MISSIONS=['AGENTE','SENHA','PORTO','CHAVE','RADIO','MAPA','ALVO','PONTE','TREM','NAVIO','COFRE','CODIGO','SINAL','ESPIAO','MERCADO','PISTA','DOSSIE','ARQUIVO','CAMERA','FILME','MALETA','BALSA','FAROL','TUNEL','PALACIO','JANELA','CHAPEU','LUVA','RECADO','SEGREDO','AVIAO','CAIS','BOIA','ACAI','BELEM','IGARAPE','ANTENA','MOEDA','RELOGIO','BUSSOLA'];
+const INF_CARDS=[['Paridade','Pergunte a um rival: “Sua chave atual é PAR?”','q'],['Metade','Pergunte a um rival: “Sua chave atual é MAIOR que 12?”','q'],['Faixa baixa','Pergunte a um rival: “Sua chave está entre 1 e 8?”','q'],['Faixa alta','Pergunte a um rival: “Sua chave está entre 18 e 25?”','q'],['Múltiplo de 3','Pergunte a um rival: “Sua chave é múltiplo de 3?”','q'],['Múltiplo de 5','Pergunte a um rival: “Sua chave é múltiplo de 5?”','q'],['Escuta','Escolha um envelope que você interceptou: o dono revela a PRIMEIRA letra do texto claro.','e'],['Tamanho','Um rival revela quantas chaves diferentes já usou na partida.','q']];
+const INF_TEST={Paridade:k=>k%2===0,Metade:k=>k>12,'Faixa baixa':k=>k>=1&&k<=8,'Faixa alta':k=>k>=18&&k<=25,'Múltiplo de 3':k=>k%3===0,'Múltiplo de 5':k=>k%5===0};
+const EV_CARDS=[['Blecaute','Até o fim da rodada ninguém pode fazer abordagens.'],['Vazamento de chave','O jogador à sua esquerda diz se a chave dele é par ou ímpar.'],['Agente duplo','Troque um envelope que você carrega por um envelope de um rival (sem olhar).'],['Ventania no porto','Todos os agentes que estão em casas de Rua voltam 2 casas.'],['Novo Protocolo','A partir de agora, o Protocolo Substituição está liberado para todos.'],['Correio expresso','Avance direto até o QG da sua agência no sentido do movimento.'],['Operação pente-fino','Todos que carregam 2 ou mais envelopes devolvem 1 (descartado).'],['Rádio grampeado','Escolha um rival: ele deve trocar de chave no próximo turno ou perder 1 PI.'],['Noite sem lua','Você pode mover-se 1 casa a mais ou a menos neste turno.'],['Criptoanalista convidado','No seu próximo Laboratório, role 2 dados e some as chaves testadas.'],['Ponto de encontro','Escolha um rival e mova o seu peão para a casa dele; faça uma abordagem.'],['Burocracia','Pule o seu próximo turno, mas compre 1 Carta Informante agora.'],['Chave reutilizada','Se você nunca trocou de chave, perde 1 PI. Se já trocou, ganhe 1 PI.'],['Mensageiro leal','Proteção: na próxima abordagem contra você, o atacante precisa vencer por 2 ou mais.'],['Interferência','Todos os jogadores passam 1 Carta Informante para o jogador à esquerda.'],['Promoção','Ganhe 1 PI por organizar a rede da sua agência.']];
+const FREQ='A 14,6% · E 12,6% · O 10,7% · S 7,8% · R 6,5% · I 6,2% · N 5,0% · D 5,0% · M 4,7% · U 4,6% · T 4,3% · C 3,9%';
+const MODES={normal:{win:12,sub:6,keys:25,maxLen:9,subOk:true,lbl:'Normal'},iniciante:{win:12,sub:99,keys:10,maxLen:5,subOk:false,lbl:'Iniciante'},rapida:{win:8,sub:3,keys:25,maxLen:9,subOk:true,lbl:'Partida rápida'}};
+const derange=()=>{for(;;){const p=shuffle([...A]);if(p.every((c,i)=>c!==A[i]))return p.join('')}};
+
+/* ---------- motor de regras ---------- */
+const P=(s,id)=>s.players.find(p=>p.id===id);
+const cur=s=>s.players[s.turn];
+const log=(s,m)=>{s.log=[m,...s.log].slice(0,40);s.last=m};
+const M=s=>MODES[s.opts.mode]||MODES.normal;
+const subOpen=s=>M(s).subOk&&(s.round>=M(s).sub||s.subOpen);
+const draw=(s,d)=>{if(!s.decks[d].length){s.decks[d]=shuffle(s.disc[d]);s.disc[d]=[]}return s.decks[d].shift()};
+const allEnv=s=>s.players.flatMap(p=>p.env.map(e=>({e,holder:p})));
+const slotsUsed=(s,pid)=>allEnv(s).filter(x=>x.e.owner===pid).map(x=>x.e.num);
+const addPI=(s,p,n)=>{p.pi=Math.max(0,p.pi+n)};
+const checkWin=s=>{if(s.status!=='playing')return;const w=M(s).win;const c=cur(s);const order=[c,...s.players.filter(p=>p!==c)];const win=order.find(p=>p.pi>=w);if(win){s.status='done';s.winner=win.id;log(s,`${win.name} (${AG[win.ag].n}) chegou a ${win.pi} PI e venceu!`)}};
+function discardEnv(s,holder,envId){const i=holder.env.findIndex(e=>e.id===envId);if(i<0)return null;const [e]=holder.env.splice(i,1);s.disc.mis.push(e.word);return e}
+function rekey(s,p){s.decks.key.push(p.key);p.key=s.decks.key.shift();p.keysUsed++;p.changedKey=true}
+
+function setupGame(s){
+  const m=M(s);
+  s.decks={key:shuffle(Array.from({length:m.keys},(_,i)=>i+1)),mis:shuffle(MISSIONS.filter(w=>w.length<=m.maxLen)),inf:shuffle([...INF_CARDS,...INF_CARDS].map(c=>c[0])),ev:shuffle(EV_CARDS.map(c=>c[0])),fr:shuffle(Array.from({length:12},()=>'Frequência'))};
+  s.disc={mis:[],inf:[],ev:[],fr:[]};s.alphas=[0,1,2,3].map(derange);
+  s.players.forEach(p=>Object.assign(p,{pos:p.ag*10,pi:0,key:s.decks.key.shift(),keysUsed:1,changedKey:false,sub:false,env:[],hand:[],skip:0,labBreaks:0,protect:false,double2:false,abilityUsed:false,mustRekey:false}));
+  Object.assign(s,{status:'playing',turn:0,round:1,subOpen:false,blackout:0,winner:null,tie:null,prompt:null,log:[],die:0,dieN:0});
+  log(s,'Missão iniciada. Rodada 1.');startTurn(s);
+}
+function startTurn(s){
+  for(let g=0;g<12&&s.status==='playing';g++){
+    const p=cur(s);Object.assign(s,{work:null,actionDone:false,approachDone:false,moved:false,prompt:null});
+    if(p.skip>0){p.skip--;log(s,`${p.name} perde este turno.`);if(!advance(s))return;continue}
+    s.phase=p.mustRekey?'rekey':'roll';return;
+  }
+}
+function advance(s){s.turn=(s.turn+1)%s.players.length;if(s.turn===0){s.round++;if(s.round>12){finishByPoints(s);return false}log(s,`Rodada ${s.round}.`)}return true}
+function finishByPoints(s){const r=[...s.players].sort((a,b)=>b.pi-a.pi||b.labBreaks-a.labBreaks);s.status='done';s.round=12;
+  const tied=r.filter(p=>p.pi===r[0].pi&&p.labBreaks===r[0].labBreaks);
+  if(tied.length>1){s.winner=null;s.tie=tied.map(p=>p.name).join(' e ');log(s,`Fim da rodada 12: empate entre ${s.tie} com ${r[0].pi} PI.`)}
+  else{s.winner=r[0].id;log(s,`Fim da rodada 12. ${r[0].name} venceu com ${r[0].pi} PI${r[1]&&r[1].pi===r[0].pi?' (desempate: mais envelopes quebrados)':''}.`)}}
+function endTurn(s){const p=cur(s);if(s.work&&s.work.kind==='emb'){s.disc.mis.push(s.work.word)}if(s.work&&s.work.kind==='inf'){s.disc.inf.push(s.work.card)}s.work=null;if(advance(s))startTurn(s)}
+function canApproach(s,p,t){return t.id!==p.id&&t.pos===p.pos&&t.env.length>0&&!(CELLS[t.pos].t==='qg'&&CELLS[t.pos].ag===t.ag)&&s.blackout!==s.round&&p.env.length<3}
+function resolveApproach(s,p,t){
+  const a=d6(),b=d6();const need=t.protect?2:1;const prot=t.protect;t.protect=false;
+  if(a-b>=need){s.work={kind:'steal',target:t.id};log(s,`${p.name} abordou ${t.name}: ${a} contra ${b}. Abordagem bem-sucedida!`)}
+  else log(s,`${p.name} abordou ${t.name}: ${a} contra ${b}. Falhou${prot&&a>b?' (Mensageiro leal: precisava vencer por 2)':''}.`);
+}
+function useInf(s,p,card,a){
+  const kind=INF_CARDS.find(c=>c[0]===card)[2];
+  if(kind==='e'){const e=p.env.find(x=>x.id===a.envId&&x.owner!==p.id);if(!e)return 'Escolha um envelope interceptado.';e.first=true;log(s,`${p.name} usou Escuta num envelope ${AG[e.ownerAg].n} nº ${e.num}: a primeira letra foi revelada a ele.`);s.disc.inf.push(card);return null}
+  const t=P(s,a.target);if(!t||t.id===p.id)return 'Escolha um rival.';
+  if(card==='Tamanho')log(s,`${p.name} usou Informante “Tamanho” em ${t.name}: já usou ${t.keysUsed} chave${t.keysUsed>1?'s':''}.`);
+  else log(s,`${p.name} usou Informante “${card}” em ${t.name}: ${INF_TEST[card](t.key)?'SIM':'NÃO'}.`);
+  s.disc.inf.push(card);return null;
+}
+function resolveEvent(s,p,card){
+  log(s,`${p.name} tirou o Evento “${card}”.`);
+  const others=s.players.filter(x=>x.id!==p.id);
+  switch(card){
+   case 'Blecaute':s.blackout=s.round;log(s,'Ninguém pode abordar até o fim da rodada.');break;
+   case 'Vazamento de chave':{const l=s.players[(s.turn+1)%s.players.length];log(s,`${l.name} revela: a chave dele é ${l.key%2===0?'PAR':'ÍMPAR'}.`);break}
+   case 'Agente duplo':if(p.env.length&&others.some(o=>o.env.length))s.work={kind:'duplo'};else log(s,'Sem efeito: faltam envelopes para trocar.');break;
+   case 'Ventania no porto':s.players.forEach(x=>{if(CELLS[x.pos].t==='rua'){x.pos=(x.pos+38)%40}});log(s,'Agentes em Rua voltaram 2 casas.');break;
+   case 'Novo Protocolo':if(M(s).subOk){s.subOpen=true;log(s,'Protocolo Substituição liberado para todos.')}else log(s,'Sem efeito no modo iniciante.');break;
+   case 'Correio expresso':p.pos=p.ag*10;s.actionDone=false;log(s,`${p.name} foi direto para o QG ${AG[p.ag].n}.`);break;
+   case 'Operação pente-fino':s.players.forEach(x=>{if(x.env.length>=2){const e=x.env[x.env.length-1];discardEnv(s,x,e.id);log(s,`${x.name} devolveu 1 envelope.`)}});break;
+   case 'Rádio grampeado':if(others.length)s.work={kind:'grampo'};break;
+   case 'Noite sem lua':s.work={kind:'noite'};break;
+   case 'Criptoanalista convidado':p.double2=true;break;
+   case 'Ponto de encontro':s.work={kind:'encontro'};break;
+   case 'Burocracia':p.skip++;s.work={kind:'inf',card:draw(s,'inf')};break;
+   case 'Chave reutilizada':if(p.changedKey){addPI(s,p,1);log(s,`${p.name} já trocou de chave: +1 PI.`)}else{addPI(s,p,-1);log(s,`${p.name} nunca trocou de chave: −1 PI.`)}break;
+   case 'Mensageiro leal':p.protect=true;break;
+   case 'Interferência':{const cards=s.players.map(x=>x.hand.length?x.hand.shift():null);s.players.forEach((x,i)=>{const c=cards[(i-1+s.players.length)%s.players.length];if(c){if(x.hand.length<3)x.hand.push(c);else s.disc.inf.push(c)}});log(s,'Cada agente passou 1 Informante para a esquerda.');break}
+   case 'Promoção':addPI(s,p,1);break;
+  }
+  s.disc.ev.push(card);checkWin(s);
+}
+
+/* a ação 'a' vinda do jogador 'pid'. Retorna texto de erro ou null */
+function act(s,pid,a){
+  if(a.t==='start'){if(s.status!=='lobby'&&s.status!=='done')return 'Já começou.';if(s.host!==pid&&s.mode!=='local')return 'Só quem criou a sala começa.';if(s.players.length<2)return 'Precisa de pelo menos 2 agentes.';if(a.opts)s.opts=a.opts;setupGame(s);return null}
+  if(s.status!=='playing')return 'A partida não está em andamento.';
+  if(s.prompt){if(pid!==s.prompt.pid)return 'Aguardando outro agente.';
+    if(a.t==='corvo'){const t=P(s,pid),p=P(s,s.prompt.att);s.prompt=null;if(a.use){t.abilityUsed=true;log(s,`${t.name} usou a habilidade do Corvo e evitou a abordagem.`)}else resolveApproach(s,p,t);return null}
+    return 'Responda primeiro.'}
+  const p=cur(s);if(p.id!==pid)return 'Não é a sua vez.';
+  const cell=CELLS[p.pos];const w=s.work;
+  switch(a.t){
+   case 'rekey':if(s.phase!=='rekey')return 'Agora não.';if(a.change){rekey(s,p);log(s,`${p.name} trocou de chave (Rádio grampeado).`)}else{addPI(s,p,-1);log(s,`${p.name} não trocou de chave: −1 PI.`)}p.mustRekey=false;s.phase='roll';return null;
+   case 'roll':{if(s.phase!=='roll')return 'Você já rolou.';let d=d6();let two=false;if(a.two&&s.opts.adv&&p.ag===3&&!p.abilityUsed){d+=d6();two=true;p.abilityUsed=true}
+     s.die=d;s.dieN++;p.pos=(p.pos+d)%40;s.phase='act';log(s,`${p.name} rolou ${d}${two?' (2 dados, habilidade do Jaguar)':''} e parou em ${CELLS[p.pos].n}.`);return null}
+   case 'end':if(s.phase!=='act')return 'Role o dado primeiro.';if(w&&['steal','duplo','grampo','noite','encontro'].includes(w.kind))return 'Termine a escolha primeiro.';endTurn(s);return null;
+   case 'hand':{if(w)return 'Termine a ação atual primeiro.';const c=p.hand[a.i];if(!c)return 'Carta inválida.';const e=useInf(s,p,c,a);if(e)return e;p.hand.splice(a.i,1);return null}
+  }
+  if(s.phase!=='act')return 'Role o dado primeiro.';
+  switch(a.t){
+   case 'emb':{if(s.actionDone||cell.t!=='embaixada')return 'Ação indisponível.';if(p.env.length>=3||slotsUsed(s,p.id).length>=3)return 'Você já tem 3 envelopes.';
+     const word=draw(s,'mis');s.actionDone=true;s.work={kind:'emb',word,method:p.sub?'sub':'cesar',tries:0};log(s,`${p.name} comprou uma Missão na ${cell.n}.`);return null}
+   case 'embSubmit':{if(!w||w.kind!=='emb')return 'Nada a cifrar.';const right=w.method==='sub'?subEnc(w.word,s.alphas[p.ag]):caesar(w.word,p.key);
+     if(norm(a.text)!==right){w.tries++;w.msg='A cifra não confere. Confira a chave na Roda e tente de novo.';return null}
+     const used=slotsUsed(s,p.id);const num=[1,2,3].find(n=>!used.includes(n));
+     p.env.push({id:'e'+Date.now().toString(36)+rnd(1e4),owner:p.id,ownerAg:p.ag,num,word:w.word,method:w.method,key:w.method==='cesar'?p.key:null,cipher:right,tested:[],rev:{},first:false});
+     log(s,`${p.name} cifrou o envelope ${AG[p.ag].n} nº ${num}${w.method==='sub'?' (Substituição)':''}.`);s.work=null;return null}
+   case 'embQuit':if(!w||w.kind!=='emb')return null;s.disc.mis.push(w.word);s.work=null;log(s,`${p.name} desistiu da Missão.`);return null;
+   case 'qgOpen':if(s.actionDone||cell.t!=='qg'||cell.ag!==p.ag)return 'Só no QG da sua agência.';if(!p.env.some(e=>e.owner===p.id))return 'Você não carrega envelopes da sua agência.';s.actionDone=true;s.work={kind:'qg',res:[]};return null;
+   case 'qgSubmit':{if(!w||w.kind!=='qg')return 'Abra a entrega no QG.';const e=p.env.find(x=>x.id===a.envId&&x.owner===p.id);if(!e)return 'Envelope inválido.';
+     const ok=norm(a.text)===e.word;const g=ok?(e.method==='sub'?4:3):1;addPI(s,p,g);discardEnv(s,p,e.id);
+     log(s,`${p.name} entregou o envelope nº ${e.num} no QG: ${ok?`decifrou ${e.word} certo`:'decifrou errado, mensagem corrompida'}. +${g} PI.`);w.res.push(`Nº ${e.num}: ${ok?'certo':'errado (era '+e.word+')'} +${g} PI`);checkWin(s);return null}
+   case 'labOpen':{if(s.actionDone||cell.t!=='laboratorio')return 'Ação indisponível.';const e=p.env.find(x=>x.id===a.envId&&x.owner!==p.id);if(!e)return 'Escolha um envelope interceptado.';s.actionDone=true;
+     if(e.method==='cesar'){let n=d6();let det=`${n}`;if(p.double2){const n2=d6();n+=n2;det=`${n-n2}+${n2}`;p.double2=false}if(s.opts.adv&&p.ag===1){n++;det+=' +1 (Raposa)'}s.work={kind:'lab',envId:e.id,allow:n,used:0};log(s,`${p.name} entrou no ${cell.n} e rolou ${det}: pode testar ${n} chave${n>1?'s':''}.`)}
+     else{s.disc.fr.push(draw(s,'fr'));s.work={kind:'labsub',envId:e.id,freq:1};log(s,`${p.name} entrou no ${cell.n} e comprou 1 Carta de Frequência.`)}return null}
+   case 'labTest':{if(!w||w.kind!=='lab')return 'Abra o Laboratório.';const e=p.env.find(x=>x.id===w.envId);const k=+a.k;if(!(k>=1&&k<=25))return 'Chave inválida.';if(e.tested.includes(k))return 'Chave já testada.';if(w.used>=w.allow)return 'Acabaram os testes deste turno.';e.tested.push(k);w.used++;return null}
+   case 'labFreq':{if(!w||w.kind!=='labsub'||w.freq<1)return 'Sem carta de Frequência.';const e=p.env.find(x=>x.id===w.envId);const L=norm(a.letter).slice(0,1);if(!L||!e.cipher.includes(L))return 'Escolha uma letra do texto cifrado.';if(e.rev[L])return 'Essa letra já foi revelada.';e.rev[L]=A[s.alphas[e.ownerAg].indexOf(L)];w.freq--;log(s,`${P(s,e.owner).name} revelou uma letra do envelope interceptado.`);return null}
+   case 'labGuess':{if(!w||(w.kind!=='lab'&&w.kind!=='labsub'))return 'Abra o Laboratório.';const holderEnv=p.env.find(x=>x.id===w.envId);const g=norm(a.text);if(!g)return 'Digite a palavra.';const owner=P(s,holderEnv.owner);
+     if(g===holderEnv.word){addPI(s,p,2);addPI(s,owner,-1);p.labBreaks++;discardEnv(s,p,holderEnv.id);log(s,`${p.name} quebrou o envelope de ${owner.name}: ${g}! +2 PI para ${p.name}, −1 PI para ${owner.name}.`);checkWin(s)}
+     else log(s,`${p.name} anunciou ${g}, mas ${owner.name} confirma pela Carta de Missão que está errado.`);s.work=null;return null}
+   case 'infDraw':{if(s.actionDone||cell.t!=='informante')return 'Ação indisponível.';s.actionDone=true;if(s.opts.adv&&p.ag===2){s.work={kind:'inf2',cards:[draw(s,'inf'),draw(s,'inf')]};log(s,`${p.name} comprou 2 Informantes (habilidade da Coruja).`)}else{s.work={kind:'inf',card:draw(s,'inf')};log(s,`${p.name} comprou 1 Carta Informante.`)}return null}
+   case 'infPick':{if(!w||w.kind!=='inf2')return null;const c=w.cards[a.i];const o=w.cards[1-a.i];s.decks.inf.push(o);s.work={kind:'inf',card:c};return null}
+   case 'infKeep':if(!w||w.kind!=='inf')return null;if(p.hand.length>=3)return 'Mão cheia (máximo 3).';p.hand.push(w.card);s.work=null;return null;
+   case 'infUse':{if(!w||w.kind!=='inf')return null;const e=useInf(s,p,w.card,a);if(e)return e;s.work=null;return null}
+   case 'infDrop':if(!w||w.kind!=='inf')return null;s.disc.inf.push(w.card);s.work=null;return null;
+   case 'evDraw':if(s.actionDone||cell.t!=='evento')return 'Ação indisponível.';s.actionDone=true;resolveEvent(s,p,draw(s,'ev'));return null;
+   case 'duplo':{if(!w||w.kind!=='duplo')return null;const mine=p.env.find(e=>e.id===a.envId);const t=P(s,a.target);if(!mine||!t||t===p||!t.env.length)return 'Escolha o seu envelope e um rival com envelopes.';const ti=rnd(t.env.length);const theirs=t.env.splice(ti,1)[0];p.env.splice(p.env.indexOf(mine),1,theirs);t.env.push(mine);log(s,`${p.name} trocou um envelope com ${t.name} (Agente duplo).`);s.work=null;return null}
+   case 'grampo':{if(!w||w.kind!=='grampo')return null;const t=P(s,a.target);if(!t||t===p)return 'Escolha um rival.';t.mustRekey=true;log(s,`${t.name} foi grampeado: troca de chave ou perde 1 PI no próximo turno.`);s.work=null;return null}
+   case 'noite':{if(!w||w.kind!=='noite')return null;const d=Math.max(-1,Math.min(1,+a.d||0));p.pos=(p.pos+d+40)%40;if(d)log(s,`${p.name} andou ${d>0?'1 casa a mais':'1 casa a menos'} (Noite sem lua) e está em ${CELLS[p.pos].n}.`);s.work=null;return null}
+   case 'encontro':{if(!w||w.kind!=='encontro')return null;const t=P(s,a.target);if(!t||t===p)return 'Escolha um rival.';p.pos=t.pos;s.work=null;s.approachDone=true;log(s,`${p.name} foi ao encontro de ${t.name} em ${CELLS[p.pos].n}.`);
+     if(canApproach(s,p,t)){if(s.opts.adv&&t.ag===0&&!t.abilityUsed)s.prompt={pid:t.id,kind:'corvo',att:p.id};else resolveApproach(s,p,t)}else log(s,'A abordagem não é possível ali.');return null}
+   case 'hideKey':if(s.actionDone||cell.t!=='esconderijo')return 'Ação indisponível.';s.actionDone=true;rekey(s,p);log(s,`${p.name} trocou de chave no Esconderijo.`);return null;
+   case 'hideSub':if(s.actionDone||cell.t!=='esconderijo')return 'Ação indisponível.';if(!subOpen(s))return 'Protocolo ainda não liberado.';if(p.sub)return 'Você já usa Substituição.';s.actionDone=true;p.sub=true;p.skip++;log(s,`${p.name} adotou o Protocolo Substituição e perde o próximo turno.`);return null;
+   case 'tunnel':{if(s.actionDone||cell.t!=='tunel')return 'Ação indisponível.';s.actionDone=true;const to=CELLS.findIndex((c,i)=>i!==p.pos&&c.t==='tunel'&&c.tl===cell.tl);p.pos=to;log(s,`${p.name} atravessou o Túnel ${cell.tl}.`);return null}
+   case 'approach':{if(s.approachDone)return 'Você já abordou neste turno.';if(w)return 'Termine a ação atual primeiro.';const t=P(s,a.target);if(!t||!canApproach(s,p,t))return 'Abordagem impossível.';s.approachDone=true;
+     if(s.opts.adv&&t.ag===0&&!t.abilityUsed){s.prompt={pid:t.id,kind:'corvo',att:p.id};log(s,`${p.name} tenta abordar ${t.name}…`)}else resolveApproach(s,p,t);return null}
+   case 'steal':{if(!w||w.kind!=='steal')return null;const t=P(s,w.target);const i=t.env.findIndex(e=>e.id===a.envId);if(i<0)return 'Escolha um envelope.';const e=t.env.splice(i,1)[0];p.env.push(e);log(s,`${p.name} pegou o envelope ${AG[e.ownerAg].n} nº ${e.num} de ${t.name}.`);s.work=null;return null}
+   case 'workDone':if(w&&['qg','lab','labsub'].includes(w.kind))s.work=null;return null;
+  }
+  return 'Ação desconhecida.';
+}
+
+/* ---------- estado da tela ---------- */
+let me='';try{me=localStorage.getItem('oc2_id')||'';if(!me){me='p'+Math.random().toString(36).slice(2,10);localStorage.setItem('oc2_id',me)}}catch(e){me='p'+Math.random().toString(36).slice(2,10)}
+let myAg=0,S=null,mode=null,selCell=null,reveal=false,revealFor='',lastDieN=0,flashMsg='';
+try{const n=localStorage.getItem('oc2_name');if(n)$('#myName').value=n;myAg=+(localStorage.getItem('oc2_ag')||0)%4}catch(e){}
+const viewer=()=>!S?null:mode==='online'?me:(S.prompt?S.prompt.pid:cur(S)?.id);
+const isLocal=()=>mode==='local';
+
+function drawAgPick(){$('#agPick').innerHTML=AG.map((g,i)=>`<button type="button" class="ag ${i===myAg?'sel':''}" data-ag="${i}"><span class="dot" style="background:${g.c}"></span>${g.n}</button>`).join('')}
+$('#agPick').addEventListener('click',e=>{const b=e.target.closest('[data-ag]');if(!b)return;myAg=+b.dataset.ag;try{localStorage.setItem('oc2_ag',myAg)}catch(e){}drawAgPick()});drawAgPick();
+$('#localNames').innerHTML=AG.map((g,i)=>`<div class="row"><span class="dot" style="background:${g.c}"></span><input type="text" id="ln${i}" maxlength="14" placeholder="${g.n}${i<2?'':' (opcional)'}" autocomplete="off"></div>`).join('');
+const myName=()=>{const n=$('#myName').value.trim().slice(0,14);try{localStorage.setItem('oc2_name',n)}catch(e){}return n};
+const setErr=t=>$('#setupErr').textContent=t;
+const newP=(id,name,ag)=>({id,name,ag,pos:ag*10,pi:0,env:[],hand:[]});
+const newGame=ps=>({v:2,status:'lobby',host:ps[0].id,code:'',opts:{mode:'normal',adv:false},players:ps,log:[],round:1,turn:0});
+
+$('#btnLocal').addEventListener('click',()=>{
+  const ps=AG.map((g,i)=>{const n=$('#ln'+i).value.trim().slice(0,14);return n?newP('L'+i,n,i):null}).filter(Boolean);
+  if(ps.length<2){setErr('Preencha o nome de pelo menos 2 agências.');return}
+  mode='local';S=newGame(ps);S.mode='local';act(S,ps[0].id,{t:'start',opts:{mode:$('#optMode').value,adv:$('#optAdv').checked}});render();
+});
+
+/* ---------- online (PeerJS) ---------- */
+const PRE='operacao-cesar-v2-';let peer=null,conns=[],hostConn=null,isHost=false;
+function cleanPeer(){try{conns.forEach(c=>c.close())}catch(e){}try{hostConn&&hostConn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}peer=null;conns=[];hostConn=null;isHost=false}
+function broadcast(){conns=conns.filter(c=>c.open);conns.forEach(c=>{try{c.send({t:'state',s:S})}catch(e){}})}
+function hostHandle(conn,msg){
+  if(!msg||typeof msg!=='object'||!S)return;const pid=String(conn.metadata&&conn.metadata.id||'');
+  if(msg.t==='join'){const s=clone(S);if(!s.players.find(p=>p.id===pid)){
+      if(s.status!=='lobby'){conn.send({t:'err',m:'Essa partida já começou.'});return}
+      if(s.players.length>=4){conn.send({t:'err',m:'A sala está cheia (4 agências).'});return}
+      let ag=(+msg.ag||0)%4;const used=s.players.map(p=>p.ag);if(used.includes(ag))ag=[0,1,2,3].find(i=>!used.includes(i));
+      s.players.push(newP(pid,String(msg.name||'Agente').slice(0,14),ag));s.players.sort((a,b)=>a.ag-b.ag);s.host=S.host}
+    commit(s);return}
+  if(msg.t==='act'&&msg.a&&typeof msg.a==='object'){if(msg.a.t==='start')return;const s=clone(S);const e=act(s,pid,msg.a);if(e){try{conn.send({t:'flash',m:e})}catch(x){}return}commit(s)}
+}
+$('#btnCreate').addEventListener('click',()=>{
+  const n=myName();if(!n){setErr('Digite seu nome de agente primeiro.');return}
+  const code=Array.from({length:4},()=>A[rnd(26)]).join('');setErr('Criando sala…');cleanPeer();peer=new Peer(PRE+code);
+  peer.on('open',()=>{isHost=true;mode='online';S=newGame([newP(me,n,myAg)]);S.code=code;setErr('');render()});
+  peer.on('connection',c=>{conns.push(c);c.on('data',m=>hostHandle(c,m));c.on('open',()=>{try{c.send({t:'state',s:S})}catch(e){}})});
+  peer.on('error',e=>{if(e&&e.type==='unavailable-id')setErr('Código em uso, tente de novo.');else if(!S)setErr('Não deu para criar a sala. Verifique a internet.')});
+  peer.on('disconnected',()=>{try{peer&&!peer.destroyed&&peer.reconnect()}catch(e){}});
+});
+$('#btnJoin').addEventListener('click',()=>{
+  const n=myName();const code=norm($('#joinCode').value).slice(0,4);
+  if(!n){setErr('Digite seu nome de agente primeiro.');return}if(code.length!==4){setErr('O código tem 4 letras.');return}
+  setErr('Procurando a sala…');cleanPeer();peer=new Peer();
+  const t=setTimeout(()=>{if(!S){setErr('Sala não encontrada. Confira o código e se quem criou está com o jogo aberto.');cleanPeer()}},12000);
+  peer.on('open',()=>{hostConn=peer.connect(PRE+code,{metadata:{id:me},reliable:true});
+    hostConn.on('open',()=>hostConn.send({t:'join',name:n,ag:myAg}));
+    hostConn.on('data',m=>{if(!m)return;if(m.t==='err'){clearTimeout(t);setErr(m.m);cleanPeer();return}if(m.t==='flash'){flashMsg=String(m.m);render();return}if(m.t==='state'&&m.s&&Array.isArray(m.s.players)){clearTimeout(t);mode='online';S=m.s;setErr('');render()}});
+    hostConn.on('close',()=>{if(S){leave();setErr('A sala foi encerrada ou a conexão caiu. Entre de novo com o código.')}})});
+  peer.on('error',e=>{if(e&&e.type==='peer-unavailable'){clearTimeout(t);setErr('Sala não encontrada. Confira o código e se quem criou está com o jogo aberto.');cleanPeer()}});
+});
+function leave(){cleanPeer();S=null;mode=null;render()}
+$('#btnLeave1').addEventListener('click',leave);$('#btnLeave2').addEventListener('click',leave);
+function commit(ns){S=ns;if(mode==='online'&&isHost)broadcast();render()}
+function dispatch(a){flashMsg='';
+  if(mode==='online'&&!isHost){try{hostConn&&hostConn.open?hostConn.send({t:'act',a}):flashMsg='Sem conexão com a sala.'}catch(e){flashMsg='Falha ao enviar a jogada.'}render();return}
+  const s=clone(S);const e=act(s,mode==='online'?me:viewer(),a);if(e){flashMsg=e;render();return}commit(s)}
+$('#btnStart').addEventListener('click',()=>{const s=clone(S);const e=act(s,me,{t:'start',opts:{mode:$('#lobMode').value,adv:$('#lobAdv').checked}});if(e){$('#lobbyHint').textContent=e;return}commit(s)});
+
+/* ---------- desenho ---------- */
+const coord=i=>i<=10?[i,0]:i<=20?[10,i-10]:i<=30?[10-(i-20),10]:[0,10-(i-30)];
+$('#legend').innerHTML=Object.entries(TS).filter(([k])=>k!=='qg').map(([k,[n,c]])=>`<span><i style="background:${c}"></i>${n}</span>`).join('');
+function boardHTML(){
+  const c=cur(S);
+  const cells=CELLS.map((cl,i)=>{const [x,y]=coord(i);const bg=cl.t==='qg'?AG[cl.ag].c:TS[cl.t][1];const fg=cl.t==='qg'?'#fff':'#14181f';
+    const lb=cl.t==='qg'?'QG':cl.t==='tunel'?'T'+cl.tl:SHORT[cl.t];const toks=S.players.filter(p=>p.pos===i).map(p=>`<span class="tk" style="background:${AG[p.ag].c}"></span>`).join('');
+    return `<button class="cell ${selCell===i?'sel':''} ${c&&c.pos===i&&S.status==='playing'?'cur':''}" data-cell="${i}" style="grid-column:${x+1};grid-row:${y+1};background:${bg};color:${fg}" aria-label="${esc(cl.n)}"><span class="lb">${lb}</span><span class="toks">${toks}</span></button>`}).join('');
+  const m=M(S);
+  return cells+`<div class="center"><div class="sm">Belém, anos 60</div><div class="big">Rodada ${Math.min(S.round,12)}/12</div><div class="sm">Vitória: ${m.win} PI · ${esc(m.lbl)}${S.opts.adv?' · avançado':''}</div><div class="sm">Substituição: ${!m.subOk?'desligada':subOpen(S)?'liberada':'a partir da rodada '+m.sub}${S.blackout===S.round?' · Blecaute':''}</div><div class="sm">Sentido horário ↻</div></div>`;
+}
+$('#board').addEventListener('click',e=>{const b=e.target.closest('[data-cell]');if(!b)return;selCell=+b.dataset.cell;const cl=CELLS[selCell];const here=S.players.filter(p=>p.pos===selCell).map(p=>p.name);$('#cellInfo').textContent=`Casa ${selCell}: ${cl.n}. ${ACT_TXT[cl.t]}${here.length?' Aqui: '+here.join(', ')+'.':''}`;renderBoardOnly()});
+function renderBoardOnly(){$('#board').innerHTML=boardHTML()}
+
+const opts=(arr,f)=>arr.map(f).join('');
+const envLabel=e=>`Envelope ${esc(AG[e.ownerAg].n)} nº ${e.num}${e.method==='sub'?' · Substituição':''}`;
+function turnHTML(){
+  const c=cur(S),V=viewer(),mine=V===c.id,w=S.work;let h='';
+  if(S.status==='done'){const wn=P(S,S.winner);return `<p class="win">${wn?`${esc(wn.name)} (${esc(AG[wn.ag].n)}) venceu a Operação César!`:`Empate: ${esc(S.tie||'')}`}</p><div class="row">${(mode==='local'||S.host===me)?'<button data-a="again">Nova partida</button>':''}</div><div class="res">${esc(S.last||'')}</div>`}
+  h+=`<div class="turnhead"><div class="die ${S.dieN!==lastDieN?'roll':''}">${S.die||'–'}</div><div><div class="hint">Rodada ${S.round} · vez de</div><div style="font-size:19px;font-weight:700"><span class="dot" style="display:inline-block;vertical-align:-3px;background:${AG[c.ag].c}"></span> ${esc(c.name)} <span class="hint">(${AG[c.ag].n})</span></div><div class="hint">${esc(CELLS[c.pos].n)}</div></div></div>`;
+  if(S.prompt){const t=P(S,S.prompt.pid);
+    if(V===t.id)h+=`<div class="box red"><b>${esc(P(S,S.prompt.att).name)} quer abordar você.</b><p class="hint">Habilidade do Corvo: uma vez por partida, evite uma abordagem.</p><div class="row"><button data-a="corvo" data-v="1">Usar a habilidade</button><button class="ghost" data-a="corvo" data-v="0">Deixar rolar os dados</button></div></div>`;
+    else h+=`<p class="hint">${isLocal()?'Passe o celular para ':'Aguardando '}${esc(t.name)} decidir se usa a habilidade do Corvo…</p>`;
+    return h+flashHTML()}
+  if(!mine){return h+`<p class="hint">Aguardando ${esc(c.name)} jogar…</p>`+flashHTML()}
+  if(S.phase==='rekey')return h+`<div class="box red"><b>Rádio grampeado!</b><p class="hint">Troque de chave agora ou perca 1 PI.</p><div class="row"><button data-a="rekey" data-v="1">Trocar de chave</button><button class="ghost" data-a="rekey" data-v="0">Perder 1 PI</button></div></div>`+flashHTML();
+  if(S.phase==='roll'){h+=`<div class="row" style="margin-top:10px"><button data-a="roll">Rolar o dado</button>${S.opts.adv&&c.ag===3&&!c.abilityUsed?'<button class="ghost" data-a="roll2">Rolar 2 dados (Jaguar)</button>':''}</div>`;return h+flashHTML()}
+  // fase de ação
+  const cl=CELLS[c.pos];
+  if(w)h+=workHTML(c,w);
+  else if(!S.actionDone){
+    let b='';
+    if(cl.t==='embaixada')b=`<button data-a="emb" ${c.env.length>=3||slotsUsed(S,c.id).length>=3?'disabled':''}>Comprar Missão</button>${c.env.length>=3?'<span class="hint">Você já tem 3 envelopes.</span>':''}`;
+    if(cl.t==='qg'&&cl.ag===c.ag)b=c.env.some(e=>e.owner===c.id)?'<button data-a="qgOpen">Entregar envelopes</button>':'<span class="hint">Você não carrega envelopes da sua agência.</span>';
+    if(cl.t==='laboratorio'){const ints=c.env.filter(e=>e.owner!==c.id);b=ints.length?ints.map(e=>`<button data-a="labOpen" data-env="${e.id}">Quebrar ${envLabel(e)}</button>`).join(''):'<span class="hint">Você não tem envelopes interceptados.</span>'}
+    if(cl.t==='informante')b='<button data-a="infDraw">Comprar Informante</button>';
+    if(cl.t==='evento')b='<button data-a="evDraw">Comprar Evento</button>';
+    if(cl.t==='tunel')b=`<button data-a="tunnel">Sair no outro Túnel ${cl.tl}</button>`;
+    if(cl.t==='esconderijo')b=`<button data-a="hideKey">Trocar de chave</button>${subOpen(S)&&!c.sub?'<button class="ghost" data-a="hideSub">Adotar Substituição</button>':''}`;
+    h+=`<div class="box"><b>${esc(cl.n)}</b><p class="hint" style="margin:4px 0 8px">${ACT_TXT[cl.t]}</p><div class="row">${b}</div></div>`;
+  }
+  if(!w&&!S.approachDone){const ts=S.players.filter(t=>canApproach(S,c,t));if(ts.length)h+=`<div class="box red"><b>Abordagem</b><p class="hint" style="margin:4px 0 8px">Os dois rolam 1 dado. Maior vence e pega 1 envelope.</p><div class="row">${ts.map(t=>`<button class="red" data-a="approach" data-t="${t.id}">Abordar ${esc(t.name)} (${t.env.length} env.)</button>`).join('')}</div></div>`;
+    else if(S.players.some(t=>t.id!==c.id&&t.pos===c.pos))h+=`<p class="hint">Há agente nesta casa, mas a abordagem não é possível agora (sem envelopes, QG do dono, Blecaute ou você já tem 3 envelopes).</p>`}
+  h+=`<div class="row" style="margin-top:12px"><button class="ghost" data-a="end">Encerrar turno</button></div>`;
+  return h+flashHTML();
+}
+const flashHTML=()=>`${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:''}<div class="res">${esc(S.last||'')}</div>`;
+function rivalsSel(c,id){return `<select id="${id}">${opts(S.players.filter(p=>p.id!==c.id),p=>`<option value="${p.id}">${esc(p.name)} (${AG[p.ag].n})</option>`)}</select>`}
+function infUseUI(c,card,prefix){const kind=INF_CARDS.find(x=>x[0]===card)[2];
+  if(kind==='e'){const ints=c.env.filter(e=>e.owner!==c.id);return ints.length?`<select id="${prefix}Env">${opts(ints,e=>`<option value="${e.id}">${envLabel(e)}</option>`)}</select>`:'<span class="hint">Você não tem envelope interceptado para usar a Escuta.</span>'}
+  return rivalsSel(c,prefix+'T')}
+function workHTML(c,w){
+  if(w.kind==='emb'){const sub=w.method==='sub';return `<div class="box"><b>Missão: <span class="typer">${esc(w.word)}</span></b><p class="hint" style="margin:4px 0">${sub?'Cifre com o seu alfabeto secreto (Carta de Substituição, na sua ficha).':`Cifre com a sua chave atual k = ${c.key}: C = (P + ${c.key}) mod 26. Use a Roda de Cifra.`}</p><form class="row" data-f="embSubmit"><input type="text" name="text" placeholder="Texto cifrado" autocomplete="off"><button>Escrever no envelope</button></form>${w.msg?`<p class="err">${esc(w.msg)}</p>`:''}<button class="ghost sm" data-a="embQuit" style="margin-top:6px">Desistir da Missão</button></div>`}
+  if(w.kind==='qg'){const own=c.env.filter(e=>e.owner===c.id);return `<div class="box"><b>Entrega no QG ${AG[c.ag].n}</b><p class="hint" style="margin:4px 0">Decifre cada envelope (sem olhar a palavra). Certo: +3 PI (Substituição +4). Errado: +1 PI.</p>${own.map(e=>`<div class="env">${envLabel(e)}<br><b class="c">${esc(e.cipher)}</b><form class="row" data-f="qgSubmit" data-env="${e.id}" style="margin-top:6px"><input type="text" name="text" placeholder="Texto claro" autocomplete="off"><button>Decifrar</button></form></div>`).join('')||'<p class="hint">Todos entregues.</p>'}${w.res.map(r=>`<div class="hint">${esc(r)}</div>`).join('')}<button class="ghost sm" data-a="workDone" style="margin-top:8px">Concluir entregas</button></div>`}
+  if(w.kind==='lab'){const e=c.env.find(x=>x.id===w.envId);const left=w.allow-w.used;
+    return `<div class="box"><b>Laboratório: força bruta</b><div class="env">${envLabel(e)}<br><b class="c">${esc(e.cipher)}</b>${e.first?`<br>Escuta: começa com <b>${esc(e.word[0])}</b>`:''}</div><p class="hint" style="margin:8px 0 4px">Testes restantes: <b>${left}</b>. Toque nas chaves para testar.</p><div class="chips">${Array.from({length:25},(_,i)=>i+1).map(k=>`<button class="chip ${e.tested.includes(k)?'done':''}" data-a="labTest" data-k="${k}" ${e.tested.includes(k)||left<1?'disabled':''}>${k}</button>`).join('')}</div>
+      <table style="margin-top:8px">${e.tested.slice().sort((a,b)=>a-b).map(k=>`<tr><td>k = ${k}</td><td class="typer" style="font-size:17px">${esc(caesar(e.cipher,-k))}</td></tr>`).join('')}</table>
+      <form class="row" data-f="labGuess" style="margin-top:8px"><input type="text" name="text" placeholder="Anunciar a palavra" autocomplete="off"><button>Anunciar</button></form><button class="ghost sm" data-a="workDone" style="margin-top:6px">Sair do Laboratório sem anunciar</button></div>`}
+  if(w.kind==='labsub'){const e=c.env.find(x=>x.id===w.envId);const letters=[...new Set(e.cipher)];
+    return `<div class="box"><b>Laboratório: análise de frequência</b><div class="env">${envLabel(e)}<br><b class="c">${esc(e.cipher)}</b> (${e.cipher.length} letras)<br>Reveladas: ${Object.entries(e.rev).map(([k,v])=>`${esc(k)}→${esc(v)}`).join(', ')||'nenhuma'}${e.first?`<br>Escuta: começa com <b>${esc(e.word[0])}</b>`:''}<br>Parcial: <b class="c">${esc(e.cipher.split('').map(ch=>e.rev[ch]||'_').join(' '))}</b></div><p class="hint" style="margin:8px 0 4px">${w.freq?'Carta de Frequência: aponte uma letra cifrada e o dono revela a letra clara.':'Carta usada.'} Letras mais comuns em português: ${FREQ}</p>${w.freq?`<div class="chips">${letters.map(L=>`<button class="chip" data-a="labFreq" data-l="${L}" ${e.rev[L]?'disabled':''}>${L}</button>`).join('')}</div>`:''}
+      <form class="row" data-f="labGuess" style="margin-top:8px"><input type="text" name="text" placeholder="Anunciar a palavra" autocomplete="off"><button>Anunciar</button></form><button class="ghost sm" data-a="workDone" style="margin-top:6px">Sair sem anunciar</button></div>`}
+  if(w.kind==='inf2')return `<div class="box"><b>Coruja: fique com 1 Informante</b>${w.cards.map((cd,i)=>`<div class="icard"><b>${esc(cd)}</b> · ${esc(INF_CARDS.find(x=>x[0]===cd)[1])}<br><button class="sm" data-a="infPick" data-i="${i}" style="margin-top:6px">Ficar com esta</button></div>`).join('')}</div>`;
+  if(w.kind==='inf'){const def=INF_CARDS.find(x=>x[0]===w.card);return `<div class="box"><b>Informante: ${esc(w.card)}</b><p class="hint" style="margin:4px 0 8px">${esc(def[1])}</p><div class="row">${infUseUI(c,w.card,'wi')}<button data-a="infUse">Usar agora</button></div><div class="row" style="margin-top:6px"><button class="ghost sm" data-a="infKeep" ${c.hand.length>=3?'disabled':''}>Guardar na mão (${c.hand.length}/3)</button><button class="ghost sm" data-a="infDrop">Descartar</button></div></div>`}
+  if(w.kind==='steal'){const t=P(S,w.target);return `<div class="box red"><b>Escolha 1 envelope de ${esc(t.name)}</b><p class="hint">Você vê só a etiqueta, não a Missão.</p><div class="row">${t.env.map(e=>`<button data-a="steal" data-env="${e.id}">${envLabel(e)}</button>`).join('')}</div></div>`}
+  if(w.kind==='duplo')return `<div class="box"><b>Agente duplo</b><p class="hint">Escolha um envelope seu e um rival. Você recebe um envelope dele, sem olhar.</p><div class="stack" style="gap:6px"><select id="dEnv">${opts(c.env,e=>`<option value="${e.id}">${envLabel(e)}</option>`)}</select><select id="dT">${opts(S.players.filter(p=>p.id!==c.id&&p.env.length),p=>`<option value="${p.id}">${esc(p.name)}</option>`)}</select><button data-a="duplo">Trocar</button></div></div>`;
+  if(w.kind==='grampo')return `<div class="box"><b>Rádio grampeado</b><p class="hint">Escolha o rival grampeado.</p><div class="row">${rivalsSel(c,'gT')}<button data-a="grampo">Grampear</button></div></div>`;
+  if(w.kind==='noite')return `<div class="box"><b>Noite sem lua</b><p class="hint">Mova 1 casa a mais ou a menos.</p><div class="row"><button class="ghost" data-a="noite" data-v="-1">1 a menos</button><button class="ghost" data-a="noite" data-v="0">Ficar</button><button class="ghost" data-a="noite" data-v="1">1 a mais</button></div></div>`;
+  if(w.kind==='encontro')return `<div class="box"><b>Ponto de encontro</b><p class="hint">Vá até a casa de um rival e aborde-o.</p><div class="row">${rivalsSel(c,'eT')}<button data-a="encontro">Ir ao encontro</button></div></div>`;
+  return '';
+}
+function fichaHTML(){
+  const V=viewer();const p=P(S,V);if(!p)return '<h2>Ficha de Agente</h2><p class="hint">Você está assistindo.</p>';
+  if(isLocal()&&(!reveal||revealFor!==p.id))return `<div class="cover"><h2>Ficha secreta de ${esc(p.name)}</h2><p class="hint">Só ${esc(p.name)} deve olhar.</p><button data-a="reveal">Mostrar minha ficha</button></div>`;
+  const al=S.alphas&&S.alphas[p.ag];const myTurn=cur(S).id===p.id&&!S.work&&S.status==='playing'&&!S.prompt;
+  let h=`<h2>Ficha: ${esc(p.name)} <span class="hint">(${AG[p.ag].agent}, ${AG[p.ag].n})</span></h2>`;
+  h+=`<div class="row" style="gap:16px"><div><div class="hint">Chave atual</div><div class="cipher">k = ${p.key}</div></div><div><div class="hint">PI</div><div class="cipher">${p.pi}</div></div><div><div class="hint">Chaves usadas</div><div class="cipher">${p.keysUsed}</div></div></div>`;
+  if(S.opts.adv)h+=`<p class="hint">Habilidade: ${esc(AG[p.ag].hab)}${[0,3].includes(p.ag)?(p.abilityUsed?' (já usada)':' (disponível)'):''}</p>`;
+  if(p.sub&&al)h+=`<h3>Carta de Substituição (Protocolo ativo)</h3><div class="scroll"><div class="abc">${[...A].map(c=>`<span>${c}</span>`).join('')}</div><div class="abc b" style="margin-top:2px">${[...al].map(c=>`<span>${c}</span>`).join('')}</div></div>`;
+  const flags=[p.protect?'Mensageiro leal ativo':'',p.double2?'Criptoanalista no próximo Laboratório':'',p.skip?'Perde o próximo turno':'',p.mustRekey?'Grampeado':''].filter(Boolean);if(flags.length)h+=`<p class="hint">${flags.join(' · ')}</p>`;
+  h+=`<h3>Envelopes (${p.env.length}/3)</h3>`+(p.env.map(e=>{const own=e.owner===p.id;return `<div class="env">${envLabel(e)} · ${own?'seu':'interceptado'}<br><b class="c">${esc(e.cipher)}</b>${own?`<br>Chave usada: ${e.method==='sub'?'Substituição':'k = '+e.key}`:`${e.tested.length?'<br>Chaves testadas: '+e.tested.slice().sort((a,b)=>a-b).join(', '):''}${e.first?'<br>Começa com '+esc(e.word[0]):''}`}</div>`}).join('')||'<p class="hint">Nenhum.</p>');
+  const lost=allEnv(S).filter(x=>x.e.owner===p.id&&x.holder.id!==p.id);if(lost.length)h+=`<p class="hint">Missões suas com rivais: ${lost.map(x=>`nº ${x.e.num} (${esc(x.e.word)}) com ${esc(x.holder.name)}`).join(', ')}</p>`;
+  h+=`<h3>Informantes na mão (${p.hand.length}/3)</h3>`+(p.hand.map((cd,i)=>`<div class="icard"><b>${esc(cd)}</b> · ${esc(INF_CARDS.find(x=>x[0]===cd)[1])}${myTurn?`<div class="row" style="margin-top:6px">${infUseUI(p,cd,'h'+i)}<button class="sm" data-a="hand" data-i="${i}">Usar</button></div>`:''}</div>`).join('')||'<p class="hint">Nenhum.</p>');
+  if(isLocal())h+=`<button class="ghost sm" data-a="hideFicha" style="margin-top:10px">Esconder ficha</button>`;
+  return h;
+}
+function render(){
+  const st=S?S.status:null;
+  $('#setup').classList.toggle('hide',!!S);$('#lobby').classList.toggle('hide',st!=='lobby');$('#game').classList.toggle('hide',!(st==='playing'||st==='done'));
+  $('#roomTag').textContent=mode==='online'&&S?`Sala ${S.code}`:mode==='local'?'Partida neste aparelho':'';
+  if(!S)return;
+  if(st==='lobby'){$('#lobbyCode').textContent=S.code;const host=S.host===me;
+    $('#lobbyPlayers').innerHTML=S.players.map(p=>`<div class="pl"><span class="dot" style="background:${AG[p.ag].c}"></span><span class="nm">${esc(p.name)}${p.id===me?' (você)':''}</span><span class="hint">${AG[p.ag].n}</span></div>`).join('');
+    $('#hostOpts').classList.toggle('hide',!host);$('#btnStart').classList.toggle('hide',!host);$('#btnStart').disabled=S.players.length<2;
+    $('#lobbyHint').textContent=host?(S.players.length<2?'Esperando pelo menos mais 1 agente…':'Todos prontos? Comece a missão.'):'Esperando quem criou a sala começar…';return}
+  const V=viewer();if(revealFor!==V){reveal=false;revealFor=V}
+  renderBoardOnly();
+  $('#turnCard').innerHTML=turnHTML();lastDieN=S.dieN;
+  $('#fichaCard').innerHTML=fichaHTML();
+  $('#players').innerHTML=S.players.map((p,i)=>`<div class="pl ${i===S.turn&&st==='playing'?'now':''}"><span class="dot" style="background:${AG[p.ag].c}"></span><span class="nm">${esc(p.name)}${mode==='online'&&p.id===me?' (você)':''}</span><span class="hint">${p.env.length} env.</span><span class="pibar"><i style="width:${Math.min(100,p.pi/M(S).win*100)}%"></i></span><b>${p.pi}</b></div>`).join('');
+  $('#log').innerHTML=(S.log||[]).slice(1,20).map(l=>`<li>${esc(l)}</li>`).join('');
+}
+const val=id=>{const el=document.getElementById(id);return el?el.value:undefined};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!S)return;const a=b.dataset.a;
+  if(a==='reveal'){reveal=true;revealFor=viewer();render();return}if(a==='hideFicha'){reveal=false;render();return}
+  if(a==='again'){const s=clone(S);s.status='lobby';const e2=act(s,mode==='online'?me:s.players[0].id,{t:'start'});if(!e2)commit(s);return}
+  const m={roll:{t:'roll'},roll2:{t:'roll',two:true},end:{t:'end'},emb:{t:'emb'},embQuit:{t:'embQuit'},qgOpen:{t:'qgOpen'},infDraw:{t:'infDraw'},evDraw:{t:'evDraw'},tunnel:{t:'tunnel'},hideKey:{t:'hideKey'},hideSub:{t:'hideSub'},workDone:{t:'workDone'},infKeep:{t:'infKeep'},infDrop:{t:'infDrop'}};
+  if(m[a])return dispatch(m[a]);
+  if(a==='rekey')return dispatch({t:'rekey',change:b.dataset.v==='1'});
+  if(a==='corvo')return dispatch({t:'corvo',use:b.dataset.v==='1'});
+  if(a==='labOpen')return dispatch({t:'labOpen',envId:b.dataset.env});
+  if(a==='labTest')return dispatch({t:'labTest',k:+b.dataset.k});
+  if(a==='labFreq')return dispatch({t:'labFreq',letter:b.dataset.l});
+  if(a==='infPick')return dispatch({t:'infPick',i:+b.dataset.i});
+  if(a==='infUse')return dispatch({t:'infUse',target:val('wiT'),envId:val('wiEnv')});
+  if(a==='hand'){const i=+b.dataset.i;return dispatch({t:'hand',i,target:val('h'+i+'T'),envId:val('h'+i+'Env')})}
+  if(a==='steal')return dispatch({t:'steal',envId:b.dataset.env});
+  if(a==='approach')return dispatch({t:'approach',target:b.dataset.t});
+  if(a==='duplo')return dispatch({t:'duplo',envId:val('dEnv'),target:val('dT')});
+  if(a==='grampo')return dispatch({t:'grampo',target:val('gT')});
+  if(a==='noite')return dispatch({t:'noite',d:+b.dataset.v});
+  if(a==='encontro')return dispatch({t:'encontro',target:val('eT')});
+});
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-f]');if(!f)return;e.preventDefault();const text=f.elements.text.value;if(!norm(text))return;
+  const k=f.dataset.f;if(k==='qgSubmit')dispatch({t:'qgSubmit',envId:f.dataset.env,text});else dispatch({t:k,text})});
+
+/* ---------- Roda de Cifra ---------- */
+function drawDisk(){const k=+$('#kSlide').value;$('#kVal').textContent=k;$('#abcTop').innerHTML=[...A].map(c=>`<span>${c}</span>`).join('');$('#abcBot').innerHTML=[...A].map(c=>`<span>${caesar(c,k)}</span>`).join('');
+  const w=norm($('#tryTxt').value);$('#tryOut').textContent=w?`Cifrada com k=${k}: ${caesar(w,k)} · Decifrada com k=${k}: ${caesar(w,-k)}`:'Digite uma palavra para cifrar ou decifrar com a chave atual.'}
+$('#kSlide').addEventListener('input',drawDisk);$('#tryTxt').addEventListener('input',drawDisk);drawDisk();
+
+render();
+if(typeof Peer==='function'){$('#onlineNote').textContent='Crie uma sala e mande o código, ou entre com o código que te mandaram.';$('#onlineBox').classList.remove('hide')}
+else $('#onlineNote').textContent='Não deu para carregar o modo online (verifique a internet). Você ainda pode jogar neste aparelho.';
+window.__oc={act,setupGame,get S(){return S},CELLS};
+}
+</script>
+</body>
+</html>
