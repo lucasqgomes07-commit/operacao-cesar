@@ -41,10 +41,10 @@ def footer_for(name):
     return f
 def build(path, story, name, ttl):
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=2 * cm, bottomMargin=2 * cm,
-                            title=ttl, author="Lucas Gomes, Pedro Passos, Natan Brasil")
+                            title=ttl, author="Lucas Gomes, Pedro Passos, Natan Brasil, Henrique Dutra")
     doc.build(story, onFirstPage=footer_for(name), onLaterPages=footer_for(name))
 
-TEAM = "Lucas Gomes · Pedro Passos · Natan Brasil"
+TEAM = "Lucas Gomes · Pedro Passos · Natan Brasil · Henrique Dutra"
 
 # =============================================================== REGRAS
 s = [Spacer(1, 3 * cm), P("OPERAÇÃO CÉSAR", title), Spacer(1, 6), P("Manual de Regras", sub), Spacer(1, 0.8 * cm),

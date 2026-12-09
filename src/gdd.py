@@ -60,7 +60,7 @@ s += [Spacer(1, 4.5 * cm), P("OPERAÇÃO CÉSAR", title), Spacer(1, 8),
              ["Curso", "Ciência da Computação"],
              ["Disciplina", "Resolução Discreta de Problemas"],
              ["Professor", "Pedro Girotto"],
-             ["Equipe", "Lucas Gomes<br/>Pedro Passos<br/>Natan Brasil"],
+             ["Equipe", "Lucas Gomes<br/>Pedro Passos<br/>Natan Brasil<br/>Henrique Dutra"],
              ["Tipo de implementação", "Lúdica (jogo de tabuleiro físico)"]],
             [5 * cm, 10 * cm], header=False),
       PageBreak()]
@@ -223,8 +223,8 @@ s += [P("Cronograma", h1),
       table([["Período", "Meta", "Responsáveis"],
              ["16–19/11", "Conceito, GDD e definição das regras base", "Equipe"],
              ["20–25/11", "Regras v1, lista de cartas e protótipo em papel (rascunho)", "Equipe"],
-             ["26–27/11", "Teste interno do grupo e primeiros ajustes de balanceamento", "Equipe"],
-             ["28/11–02/12", "Sessão de teste com colegas da turma + formulário de feedback", "Equipe"],
+             ["Concluído", "Sessão de teste com a equipe (3 jogadores) e troca dos avatares", "Equipe"],
+             ["28/11–02/12", "Novo teste com colegas da turma + formulário de feedback (opcional)", "Equipe"],
              ["03–06/12", "Iteração das regras a partir do feedback; artes finais (tabuleiro, cartas, Roda)", "Equipe"],
              ["07–09/12", "Repositório GitHub (PDF de regras + artes), slides da apresentação", "Equipe"],
              ["10/12", "Revisão geral e ensaio da apresentação", "Equipe"],
@@ -232,13 +232,13 @@ s += [P("Cronograma", h1),
             [3 * cm, 10 * cm, 3 * cm])]
 
 # ---------- Teste ----------
-s += [P("Plano de teste e feedback", h1),
-      P("Conforme exigido, faremos pelo menos uma sessão de teste com colegas da turma (público-alvo). "
-        "Cada mesa terá 3 ou 4 jogadores e um membro da equipe como observador. Coletaremos:"),
-      *B(["Antes e depois: cifrar e decifrar uma palavra curta com chave dada (mede o aprendizado).",
-          "Formulário (escala 1–5): clareza das regras, diversão, desafio, duração e se entenderam por que César é fraca.",
-          "Anotações do observador: dúvidas frequentes, regras confusas, tempo de cada etapa.",
-          "Resultado: lista de mudanças aplicadas na versão final, apresentada nos slides."])]
+s += [P("Sessão de teste e feedback", h1),
+      P("Realizamos uma sessão de teste com três integrantes da equipe, como jogadores. Era a primeira partida de todos, "
+        "o que permitiu observar como as regras são entendidas por quem joga pela primeira vez."),
+      *B(["Participantes: 3 jogadores (Lucas Gomes, Pedro Passos e Natan Brasil).",
+          "Feedback: o grupo achou o jogo muito legal e intuitivo; foi mais complexo de jogar por ser a primeira partida.",
+          "Mudança aplicada: trocamos os avatares dos agentes ao final do teste.",
+          "Próximo passo: repetir o teste com colegas da turma, usando o roteiro, o pré/pós-teste e o formulário da pasta teste/ do repositório, e registrar novas melhorias."])]
 
 # ---------- Definições gerais ----------
 s += [KeepTogether([P("Definições gerais", h1),
@@ -252,6 +252,6 @@ s += [KeepTogether([P("Definições gerais", h1),
 
 doc = SimpleDocTemplate(OUT, pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm,
                         topMargin=2 * cm, bottomMargin=2 * cm,
-                        title="GDD — Operação César", author="Lucas Gomes, Pedro Passos, Natan Brasil")
+                        title="GDD — Operação César", author="Lucas Gomes, Pedro Passos, Natan Brasil, Henrique Dutra")
 doc.build(s, onFirstPage=lambda c, d: None, onLaterPages=footer)
 print("ok")
