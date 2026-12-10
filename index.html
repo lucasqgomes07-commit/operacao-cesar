@@ -162,7 +162,7 @@ table{border-collapse:collapse;font-size:14px}td{padding:3px 8px 3px 0;vertical-
           <tr><td><b>Informante</b></td><td>Pista sobre a chave de um rival. Use agora ou guarde (máximo 3).</td></tr>
           <tr><td><b>Esconderijo</b></td><td>Troque a sua chave ou adote o Protocolo Substituição (perde o próximo turno).</td></tr>
           <tr><td><b>Túnel</b></td><td>Saia no outro túnel da mesma letra.</td></tr>
-          <tr><td><b>Vitória</b></td><td>8 PI (6 na partida rápida). Se ninguém chegar até o fim da rodada 12, vence quem tiver mais PI; desempate por envelopes quebrados.</td></tr>
+          <tr><td><b>Vitória</b></td><td>8 PI (6 na partida rápida). Se ninguém chegar até o fim da rodada 25, vence quem tiver mais PI; desempate por envelopes quebrados.</td></tr>
         </table>
       </details>
     </div>
@@ -240,11 +240,12 @@ function startTurn(s){
     s.phase=p.mustRekey?'rekey':'roll';return;
   }
 }
-function advance(s){s.turn=(s.turn+1)%s.players.length;if(s.turn===0){s.round++;if(s.round>12){finishByPoints(s);return false}log(s,`Rodada ${s.round}.`)}return true}
-function finishByPoints(s){const r=[...s.players].sort((a,b)=>b.pi-a.pi||b.labBreaks-a.labBreaks);s.status='done';s.round=12;
+const MAXR=25; // limite de rodadas
+function advance(s){s.turn=(s.turn+1)%s.players.length;if(s.turn===0){s.round++;if(s.round>MAXR){finishByPoints(s);return false}log(s,`Rodada ${s.round}.`)}return true}
+function finishByPoints(s){const r=[...s.players].sort((a,b)=>b.pi-a.pi||b.labBreaks-a.labBreaks);s.status='done';s.round=MAXR;
   const tied=r.filter(p=>p.pi===r[0].pi&&p.labBreaks===r[0].labBreaks);
-  if(tied.length>1){s.winner=null;s.tie=tied.map(p=>p.name).join(' e ');log(s,`Fim da rodada 12: empate entre ${s.tie} com ${r[0].pi} PI.`)}
-  else{s.winner=r[0].id;log(s,`Fim da rodada 12. ${r[0].name} venceu com ${r[0].pi} PI${r[1]&&r[1].pi===r[0].pi?' (desempate: mais envelopes quebrados)':''}.`)}}
+  if(tied.length>1){s.winner=null;s.tie=tied.map(p=>p.name).join(' e ');log(s,`Fim da rodada ${MAXR}: empate entre ${s.tie} com ${r[0].pi} PI.`)}
+  else{s.winner=r[0].id;log(s,`Fim da rodada ${MAXR}. ${r[0].name} venceu com ${r[0].pi} PI${r[1]&&r[1].pi===r[0].pi?' (desempate: mais envelopes quebrados)':''}.`)}}
 function endTurn(s){const p=cur(s);if(s.work&&s.work.kind==='emb'){s.disc.mis.push(s.work.word)}if(s.work&&s.work.kind==='inf'){s.disc.inf.push(s.work.card)}s.work=null;if(advance(s))startTurn(s)}
 function canApproach(s,p,t){return t.id!==p.id&&t.pos===p.pos&&t.env.length>0&&!(CELLS[t.pos].t==='qg'&&CELLS[t.pos].ag===t.ag)&&s.blackout!==s.round&&p.env.length<3}
 function resolveApproach(s,p,t){
@@ -443,7 +444,7 @@ function boardHTML(){
     const lb=cl.t==='qg'?'QG':cl.t==='tunel'?'T'+cl.tl:SHORT[cl.t];const toks=S.players.filter(p=>p.pos===i).map(p=>`<span class="tk" style="background:${AG[p.ag].c}"></span>`).join('');
     return `<button class="cell ${selCell===i?'sel':''} ${c&&c.pos===i&&S.status==='playing'?'cur':''}" data-cell="${i}" style="grid-column:${x+1};grid-row:${y+1};background:${bg};color:${fg}" aria-label="${esc(cl.n)}"><span class="lb">${lb}</span><span class="toks">${toks}</span></button>`}).join('');
   const m=M(S);
-  return cells+`<div class="center"><div class="sm">Belém, anos 60</div><div class="big">Rodada ${Math.min(S.round,12)}/12</div><div class="sm">Vitória: ${m.win} PI · ${esc(m.lbl)}${S.opts.adv?' · avançado':''}</div><div class="sm">Substituição: ${!m.subOk?'desligada':subOpen(S)?'liberada':'a partir da rodada '+m.sub}${S.blackout===S.round?' · Blecaute':''}</div><div class="sm">Sentido horário ↻</div></div>`;
+  return cells+`<div class="center"><div class="sm">Belém, anos 60</div><div class="big">Rodada ${Math.min(S.round,MAXR)}/${MAXR}</div><div class="sm">Vitória: ${m.win} PI · ${esc(m.lbl)}${S.opts.adv?' · avançado':''}</div><div class="sm">Substituição: ${!m.subOk?'desligada':subOpen(S)?'liberada':'a partir da rodada '+m.sub}${S.blackout===S.round?' · Blecaute':''}</div><div class="sm">Sentido horário ↻</div></div>`;
 }
 $('#board').addEventListener('click',e=>{const b=e.target.closest('[data-cell]');if(!b)return;selCell=+b.dataset.cell;const cl=CELLS[selCell];const here=S.players.filter(p=>p.pos===selCell).map(p=>p.name);$('#cellInfo').textContent=`Casa ${selCell}: ${cl.n}. ${ACT_TXT[cl.t]}${here.length?' Aqui: '+here.join(', ')+'.':''}`;renderBoardOnly()});
 function renderBoardOnly(){$('#board').innerHTML=boardHTML()}
