@@ -60,7 +60,7 @@ s += [P("1. A história", h1),
         "Embaixadas, <b>cifrá-las</b>, levá-las até o seu QG sem que sejam roubadas e, ao mesmo tempo, interceptar e "
         "<b>quebrar</b> as mensagens dos rivais."),
       P("2. Objetivo", h1),
-      P("Ser o primeiro agente a juntar <b>12 Pontos de Inteligência (PI)</b>. Se ninguém chegar a 12 até o fim da "
+      P("Ser o primeiro agente a juntar <b>8 Pontos de Inteligência (PI)</b>. Se ninguém chegar a 8 até o fim da "
         "rodada 12, vence quem tiver mais PI (desempate: quem quebrou mais envelopes no Laboratório)."),
       P("3. A Cifra de César em 1 minuto", h1),
       P("Na Cifra de César, cada letra da mensagem é trocada pela letra que está <b>k posições à frente</b> no alfabeto. "
@@ -102,18 +102,18 @@ s += [P("5. Preparação", h1),
       P("Na sua vez, faça os passos abaixo, nesta ordem:"),
       *N(["<b>Mover:</b> role 1 dado e ande essa quantidade de casas no sentido horário (o sentido indicado no tabuleiro). "
           "Passar por outros peões é permitido.",
-          "<b>Ação da casa:</b> faça a ação do local onde parou (veja a seção 7). Ações são opcionais.",
+          "<b>Ação da casa:</b> faça a ação do local onde parou (veja a seção 7). <b>A Embaixada e o seu QG também valem se você só passou por eles</b> neste movimento. É uma ação por turno, à sua escolha. Ações são opcionais.",
           "<b>Abordagem (opcional):</b> se houver outro agente na mesma casa, você pode tentar interceptá-lo (seção 8)."]),
       P("Quando todos tiverem jogado, avance o marcador de rodada.")]
 
 s += [P("7. Os locais da cidade", h1),
       table([["Local", "Ação"],
-             ["Embaixada", "Compre 1 Carta de Missão (se tiver menos de 3 envelopes). Cifre a palavra com a sua chave atual e escreva o "
+             ["Embaixada", "Ao <b>parar ou passar</b>: compre 1 Carta de Missão (se tiver menos de 3 envelopes). Cifre a palavra com a sua chave atual e escreva o "
               "texto cifrado num envelope, marcando a sua agência e o nº do envelope (1, 2 ou 3). Coloque a Carta de Missão virada "
               "para baixo no espaço de mesmo número da sua Ficha e anote nela o nº do envelope e a chave usada."],
-             ["QG da sua agência", "Entregue quantos envelopes quiser. Para cada um, decifre em voz alta: se acertar a palavra da Carta de "
+             ["QG da sua agência", "Ao <b>parar ou passar</b>: entregue quantos envelopes quiser. Para cada um, decifre em voz alta: se acertar a palavra da Carta de "
               "Missão, ganhe <b>3 PI</b> (<b>4 PI</b> se foi cifrado por Substituição). Se errar, a mensagem chegou corrompida: <b>1 PI</b>. "
-              "Descarte a Missão. O QG é seguro: ninguém pode fazer abordagem dentro dele."],
+              "Descarte a Missão. O QG é seguro: ninguém pode fazer abordagem contra quem está parado dentro dele."],
              ["QG de outra agência", "Funciona como uma rua comum."],
              ["Laboratório", "Tente quebrar <b>um</b> envelope que você interceptou (seção 9)."],
              ["Informante", "Compre 1 Carta Informante. Você pode usá-la agora ou guardar para outro turno (máximo de 3 na mão)."],
@@ -165,11 +165,12 @@ s += [P("10. Protocolo Substituição (Nível 2)", h1),
       P("12. Variantes", h1),
       *B(["<b>Modo iniciante:</b> use só as Cartas de Chave de 1 a 10, só Missões de até 5 letras e jogue sem o Protocolo Substituição.",
           "<b>Modo avançado:</b> cada agência usa a sua habilidade especial (descrita na Ficha de Agente).",
-          "<b>Partida rápida (20 min):</b> vitória com 8 PI e Substituição liberada desde a rodada 3."]),
+          "<b>Partida rápida (20 min):</b> vitória com 6 PI e Substituição liberada desde a rodada 3."]),
       P("13. Dúvidas frequentes", h1),
       table([["Pergunta", "Resposta"],
              ["Posso olhar a Carta de Missão de um envelope que interceptei?", "Não. Só o dono vê. Ela serve para conferir a palavra que você anunciar."],
              ["E se duas chaves gerarem palavras que fazem sentido?", "Vale apenas a palavra exatamente igual à da Carta de Missão. Se errar, tente de novo em outro turno."],
+             ["Passei por uma Embaixada e parei num Laboratório. Faço as duas ações?", "Não. É uma ação por turno: escolha a da casa onde parou ou a da Embaixada/QG por onde passou."],
              ["Posso carregar mais de 3 envelopes?", "Não. Envelopes interceptados de rivais também contam no limite de 3."],
              ["Posso trocar de chave e também adotar Substituição no mesmo turno?", "Não. No Esconderijo você escolhe uma das duas ações."],
              ["Posso mentir para uma Carta Informante?", "Não. O agente secreto mente para o inimigo, mas não para as regras."],

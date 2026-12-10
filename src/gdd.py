@@ -114,15 +114,15 @@ s += [P("Descrição da mecânica", h1),
           "Todos começam no seu QG com 0 Pontos de Inteligência (PI)."]),
       P("Turno do jogador", h2),
       *B(["<b>1. Mover:</b> role 1 dado (d6) e ande pelo circuito da cidade; atalhos (túneis) podem ser usados ao parar na entrada.",
-          "<b>2. Agir no local</b> onde parou (ver tabela de locais).",
+          "<b>2. Agir no local</b> onde parou (ver tabela de locais). A Embaixada e o próprio QG também valem ao <b>passar</b> por eles (uma ação por turno).",
           "<b>3. Abordagem:</b> se parar na mesma casa de outro agente que carrega envelopes, pode tentar interceptar: "
           "ambos rolam 1 dado; quem tirar mais alto vence (empate favorece quem defende). O vencedor atacante pega 1 envelope à escolha."]),
       P("Locais do tabuleiro", h2),
       table([["Local", "O que acontece"],
-             ["Embaixada (4)", "Compre 1 Carta de Missão (uma palavra de 4 a 7 letras, ex.: PORTO, SENHA, RADIO). "
+             ["Embaixada (4)", "Ao parar ou passar: compre 1 Carta de Missão (uma palavra de 4 a 7 letras, ex.: PORTO, SENHA, RADIO). "
               "Cifre a palavra com sua chave atual, escreva o texto cifrado num envelope e coloque a carta virada "
               "para baixo embaixo da sua Ficha de Agente. Você carrega o envelope."],
-             ["QG da sua agência", "Entregue envelopes. Para pontuar, decifre seu próprio envelope em voz alta: se a palavra "
+             ["QG da sua agência", "Ao parar ou passar: entregue envelopes. Para pontuar, decifre seu próprio envelope em voz alta: se a palavra "
               "bater com a Carta de Missão, ganhe <b>3 PI</b>. Se errar, a mensagem foi corrompida: 1 PI."],
              ["Laboratório (4)", "Tente quebrar um envelope interceptado: role 1 dado e teste esse número de chaves diferentes "
               "na sua Roda (anote na Folha de Criptoanálise as chaves já testadas). Ao encontrar uma palavra válida, "
@@ -143,7 +143,7 @@ s += [P("Descrição da mecânica", h1),
         "mais comuns do português: A, E, O, S, R). Assim o jogador sente, na prática, por que a substituição é "
         "mais forte que César e por que ainda não é perfeita."),
       P("Fim de jogo e vitória", h2),
-      P("O primeiro agente a alcançar <b>12 PI</b> vence. Se após 12 rodadas ninguém chegar lá, vence quem tiver mais PI; "
+      P("O primeiro agente a alcançar <b>8 PI</b> vence. Se após 12 rodadas ninguém chegar lá, vence quem tiver mais PI; "
         "empate é decidido por mais envelopes quebrados no Laboratório.")]
 
 # ---------- Características ----------
@@ -190,7 +190,7 @@ s += [KeepTogether([P("Interface/Controles", h1),
              ["Cartas de Alfabeto (Substituição)", "4", "Alfabetos embaralhados do Nível 2"],
              ["Cartas de Análise de Frequência", "12", "Revelam uma letra de uma cifra de substituição"],
              ["Envelopes + Folhas de Criptoanálise", "Bloco", "Para escrever mensagens e registrar chaves testadas"],
-             ["Ficha de Agente + marcador de PI", "4", "Trilha de pontos de 0 a 12"],
+             ["Ficha de Agente + marcador de PI", "4", "Trilha de pontos de 0 a 8"],
              ["Dado de 6 faces", "2", "Movimento, abordagem e tentativas no Laboratório"]],
             [5.2 * cm, 3.6 * cm, 7.2 * cm])]),
       Spacer(1, 4),
@@ -219,7 +219,7 @@ s += [KeepTogether([P("Personagem", h1),
 
 # ---------- Cronograma ----------
 s += [P("Cronograma", h1),
-      P("Entrega final no Classroom: <b>11/12/2026, 08:00</b>."),
+      P("Entrega final no Classroom: <b>11/12/2026, 22:00</b>."),
       table([["Período", "Meta", "Responsáveis"],
              ["16–19/11", "Conceito, GDD e definição das regras base", "Equipe"],
              ["20–25/11", "Regras v1, lista de cartas e protótipo em papel (rascunho)", "Equipe"],
@@ -227,7 +227,7 @@ s += [P("Cronograma", h1),
              ["28/11–02/12", "Novo teste com colegas da turma + formulário de feedback (opcional)", "Equipe"],
              ["03–06/12", "Iteração das regras a partir do feedback; artes finais (tabuleiro, cartas, Roda)", "Equipe"],
              ["07–09/12", "Repositório GitHub (PDF de regras + artes), slides da apresentação", "Equipe"],
-             ["10/12", "Revisão geral e ensaio da apresentação", "Equipe"],
+             ["10/12", "Ajuste de balanceamento (Embaixada e QG valem ao passar; vitória com 8 PI), revisão e ensaio", "Equipe"],
              ["11/12", "Entrega no Classroom e apresentação", "Equipe"]],
             [3 * cm, 10 * cm, 3 * cm])]
 
@@ -238,6 +238,7 @@ s += [P("Sessão de teste e feedback", h1),
       *B(["Participantes: 3 jogadores (Lucas Gomes, Pedro Passos e Natan Brasil).",
           "Feedback: o grupo achou o jogo muito legal e intuitivo; foi mais complexo de jogar por ser a primeira partida.",
           "Mudança aplicada: trocamos os avatares dos agentes ao final do teste.",
+          "Ajuste de balanceamento: simulamos 1.200 partidas com as regras pela versão digital do jogo. Como era preciso parar exatamente na Embaixada e no QG, quase não havia entregas e ninguém chegava aos 12 PI. Agora passar por essas casas também vale e a vitória é com 8 PI: o vencedor chega lá em 70% a 80% das partidas, por volta da rodada 11.",
           "Próximo passo: repetir o teste com colegas da turma, usando o roteiro, o pré/pós-teste e o formulário da pasta teste/ do repositório, e registrar novas melhorias."])]
 
 # ---------- Definições gerais ----------

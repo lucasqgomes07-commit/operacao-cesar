@@ -131,7 +131,7 @@ def draw_board(c):
     c.drawString(ix + 15 * mm, y, "TURNO:")
     c.setFillColor(HexColor(NAVY)); c.setFont("Helvetica", 11)
     c.drawString(ix + 35 * mm, y, "1. Role o dado e mova   2. Faça a ação da casa   3. Abordagem (se houver agente na mesma casa)")
-    c.drawString(ix + 15 * mm, y - 7 * mm, "Vitória: 12 PI   ·   Túneis: pare na entrada e use sua ação para sair no outro lado   ·   Protocolo Substituição: a partir da rodada 6")
+    c.drawString(ix + 15 * mm, y - 7 * mm, "Vitória: 8 PI   ·   Embaixada e seu QG valem ao parar ou passar   ·   Túneis: pare na entrada   ·   Substituição: a partir da rodada 6")
     # contador de rodadas
     c.setFont("Helvetica-Bold", 10); c.setFillColor(HexColor(NAVY))
     c.drawString(ix + 15 * mm, iy + 12 * mm, "RODADA:")
@@ -330,9 +330,9 @@ def sheets_file():
             # trilha de PI
             c.setFont("Helvetica-Bold", 10); c.setFillColor(HexColor(NAVY))
             c.drawString(x0 + 6 * mm, y + h - 44 * mm, "PONTOS DE INTELIGÊNCIA (PI)")
-            for i in range(13):
+            for i in range(9):
                 bx = x0 + 6 * mm + i * 13.5 * mm; by = y + h - 60 * mm
-                c.setFillColor(HexColor(GOLD) if i == 12 else white); c.setStrokeColor(HexColor(NAVY)); c.setLineWidth(1)
+                c.setFillColor(HexColor(GOLD) if i == 8 else white); c.setStrokeColor(HexColor(NAVY)); c.setLineWidth(1)
                 c.rect(bx, by, 12 * mm, 12 * mm, fill=1, stroke=1)
                 c.setFillColor(HexColor(NAVY)); c.setFont("Helvetica-Bold", 12); c.drawCentredString(bx + 6 * mm, by + 4 * mm, str(i))
             # área de missões
@@ -349,6 +349,7 @@ def sheets_file():
                      "   Laboratório (quebrar), Informante, Evento,",
                      "   Esconderijo (trocar chave / Substituição), Túnel.",
                      "3. Abordagem: dado vs dado, empate = defensor.",
+                     "Embaixada e QG valem ao parar OU passar (1 ação/turno).",
                      "QG: decifre seu envelope certo = 3 PI (errado = 1 PI).",
                      "Lab: quebrou envelope rival = +2 PI e ele perde 1 PI."]
             c.setFont("Helvetica", 8.5)
