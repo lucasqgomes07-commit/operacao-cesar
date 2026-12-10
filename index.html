@@ -214,7 +214,7 @@ const derange=()=>{for(;;){const p=shuffle([...A]);if(p.every((c,i)=>c!==A[i]))r
 /* ---------- motor de regras ---------- */
 const P=(s,id)=>s.players.find(p=>p.id===id);
 const cur=s=>s.players[s.turn];
-const log=(s,m)=>{s.log=[m,...s.log].slice(0,40);s.last=m};
+const log=(s,m)=>{s.log=[m,...s.log].slice(0,20);s.last=m};
 const M=s=>MODES[s.opts.mode]||MODES.normal;
 const subOpen=s=>M(s).subOk&&(s.round>=M(s).sub||s.subOpen);
 const draw=(s,d)=>{if(!s.decks[d].length){s.decks[d]=shuffle(s.disc[d]);s.disc[d]=[]}return s.decks[d].shift()};
@@ -368,7 +368,7 @@ $('#btnLocal').addEventListener('click',()=>{
 /* ---------- online (servidores de mensagens MQTT: funciona em 4G/5G e Wi-Fi) ---------- */
 const BROKERS=[{u:'wss://public.cloud.shiftr.io',o:{username:'public',password:'public'}},{u:'wss://broker.emqx.io:8084/mqtt'},{u:'wss://broker.hivemq.com:8884/mqtt'},{u:'wss://test.mosquitto.org:8081'}]; // o primeiro usa a porta 443, que redes de faculdade não bloqueiam
 const TBASE='operacao-cesar-lqg/v4/';
-let clis=[],subs=[],isHost=false,room='',joinTimer=null,helloTimer=null,joinInfo=null,seen=new Set();
+let lastResend=0,pending=null,clis=[],subs=[],isHost=false,room='',joinTimer=null,helloTimer=null,joinInfo=null,seen=new Set();
 const T=k=>TBASE+room+'/'+k;
 const mid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
 function cleanNet(){clearTimeout(joinTimer);clearInterval(helloTimer);clis.forEach(c=>{try{c.end(true)}catch(e){}});clis=[];subs=[];isHost=false;joinInfo=null}
@@ -385,11 +385,11 @@ function subscribe(keys){subs=keys;clis.forEach(c=>{try{c.subscribe(keys.map(T),
 function pub(k,obj){obj.mid=obj.mid||mid();const p=JSON.stringify(obj);clis.forEach(c=>{try{if(c.connected)c.publish(T(k),p,{qos:1})}catch(e){}})}
 function onMsg(topic,buf){
   let m;try{m=JSON.parse(buf.toString())}catch(e){return}if(!m||typeof m!=='object')return;
-  if(m.mid){if(seen.has(m.mid))return;seen.add(m.mid);if(seen.size>500)seen=new Set([...seen].slice(-200))}
+  if(m.mid){if(seen.has(m.mid)){if(isHost&&topic.endsWith('/up')&&S&&Date.now()-lastResend>800){lastResend=Date.now();pub('state',{s:S})}return}seen.add(m.mid);if(seen.size>500)seen=new Set([...seen].slice(-200))}
   const k=topic.slice(T('').length);
   if(isHost&&k==='up')return hostHandle(m);
   if(!isHost&&k==='state'){if(m.closed){if(S){leave();setErr('Quem criou a sala encerrou a partida.')}return}if(m.s&&Array.isArray(m.s.players))clientState(m.s);return}
-  if(!isHost&&k==='flash'&&m.to===me){flashMsg=String(m.m);if(m.fatal){leave();setErr(String(m.m))}else render()}
+  if(!isHost&&k==='flash'&&m.to===me){pending=null;flashMsg=String(m.m);if(m.fatal){leave();setErr(String(m.m))}else render()}
 }
 const saveRoom=()=>{try{if(isHost&&S)localStorage.setItem('oc2_room_'+room,JSON.stringify(S))}catch(e){}};
 function hostHandle(msg){
@@ -406,7 +406,7 @@ function becomeHost(s){isHost=true;mode='online';S=s;subscribe(['up']);commit(S)
 function clientState(s){
   if(!s.players.find(p=>p.id===me))return;               // ainda não entrou: o criador vai incluir
   if(S&&S.code===s.code&&(s.seq||0)<(S.seq||0))return;  // estado antigo
-  clearTimeout(joinTimer);mode='online';S=s;setErr('');render();
+  clearTimeout(joinTimer);mode='online';if(pending&&(s.seq||0)>pending.seq){pending=null;if(flashMsg==='Enviando jogada…'||flashMsg.startsWith('Sem resposta'))flashMsg=''}S=s;setErr('');render();
 }
 $('#btnCreate').addEventListener('click',()=>{
   const n=myName();if(!n){setErr('Digite seu nome de agente primeiro.');return}
@@ -424,12 +424,13 @@ $('#btnJoin').addEventListener('click',()=>{
     helloTimer=setInterval(()=>{if(!S)hello();else clearInterval(helloTimer)},2500);setTimeout(hello,1200);
     joinTimer=setTimeout(()=>{if(!S){setErr('Sala não encontrada. Confira o código e se quem criou está com o jogo aberto.');cleanNet()}},15000)},m=>setErr(m));
 });
-setInterval(()=>{if(mode==='online'&&!isHost&&S&&clis.length)pub('up',{t:'hello',id:me})},15000); // ressincroniza se perder algo
+setInterval(()=>{if(mode==='online'&&!isHost&&S&&clis.length)pub('up',{t:'hello',id:me})},15000);
+setInterval(()=>{if(!pending||mode!=='online'||isHost)return;pending.tries++;if(pending.tries<=8){pub('up',pending.msg)}if(pending.tries===4||pending.tries===9){flashMsg='Sem resposta de quem criou a sala ainda… tentando de novo. Confira se o celular dele está com o jogo aberto.';render()}if(pending.tries>12){pending=null}},2000); // reenvia a jogada até ela ser confirmada // ressincroniza se perder algo
 function leave(){if(isHost&&clis.length){pub('state',{closed:true});try{localStorage.removeItem('oc2_room_'+room)}catch(e){}}const cs=clis;clis=[];setTimeout(()=>cs.forEach(c=>{try{c.end()}catch(e){}}),600);clearInterval(helloTimer);clearTimeout(joinTimer);subs=[];isHost=false;joinInfo=null;S=null;mode=null;render()}
 $('#btnLeave1').addEventListener('click',leave);$('#btnLeave2').addEventListener('click',leave);
 function commit(ns){S=ns;if(mode==='online'&&isHost){S.seq=(S.seq||0)+1;saveRoom();pub('state',{s:S})}render()}
 function dispatch(a){flashMsg='';
-  if(mode==='online'&&!isHost){if(clis.some(c=>c.connected))pub('up',{t:'act',id:me,a});else flashMsg='Sem conexão com a sala. Aguarde reconectar.';render();return}
+  if(mode==='online'&&!isHost){const msg={t:'act',id:me,a,mid:mid()};pending={msg,seq:(S&&S.seq)||0,tries:0};pub('up',msg);flashMsg='Enviando jogada…';render();return}
   const s=clone(S);const e=act(s,mode==='online'?me:viewer(),a);if(e){flashMsg=e;render();return}commit(s)}
 $('#btnStart').addEventListener('click',()=>{const s=clone(S);const e=act(s,me,{t:'start',opts:{mode:$('#lobMode').value,adv:$('#lobAdv').checked}});if(e){$('#lobbyHint').textContent=e;return}commit(s)});
 
