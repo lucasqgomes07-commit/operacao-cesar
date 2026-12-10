@@ -143,7 +143,7 @@ s += [P("Descrição da mecânica", h1),
         "mais comuns do português: A, E, O, S, R). Assim o jogador sente, na prática, por que a substituição é "
         "mais forte que César e por que ainda não é perfeita."),
       P("Fim de jogo e vitória", h2),
-      P("O primeiro agente a alcançar <b>8 PI</b> vence. Se após 12 rodadas ninguém chegar lá, vence quem tiver mais PI; "
+      P("O primeiro agente a alcançar <b>12 PI</b> vence. Se após 25 rodadas ninguém chegar lá, vence quem tiver mais PI; "
         "empate é decidido por mais envelopes quebrados no Laboratório.")]
 
 # ---------- Características ----------
@@ -153,7 +153,7 @@ s += [P("Características", h1),
           "Tensão entre <b>velocidade</b> (correr ao QG) e <b>segurança</b> (trocar chave, adotar Substituição).",
           "Interação direta: interceptações e informantes fazem os jogadores pensarem como atacantes e defensores.",
           "Progressão de dificuldade em dois níveis (César > Substituição), refletindo a evolução histórica.",
-          "Partidas curtas (30 a 40 minutos), adequadas à sessão de teste em sala.",
+          "Partidas de 30 a 60 minutos (2 a 4 jogadores) e modo rápido de 20 a 30 minutos para a sessão em sala.",
           "Componentes imprimíveis em papel A4, com custo baixo e fácil reprodução."])]
 
 # ---------- Arte ----------
@@ -190,7 +190,7 @@ s += [KeepTogether([P("Interface/Controles", h1),
              ["Cartas de Alfabeto (Substituição)", "4", "Alfabetos embaralhados do Nível 2"],
              ["Cartas de Análise de Frequência", "12", "Revelam uma letra de uma cifra de substituição"],
              ["Envelopes + Folhas de Criptoanálise", "Bloco", "Para escrever mensagens e registrar chaves testadas"],
-             ["Ficha de Agente + marcador de PI", "4", "Trilha de pontos de 0 a 8"],
+             ["Ficha de Agente + marcador de PI", "4", "Trilha de pontos de 0 a 12"],
              ["Dado de 6 faces", "2", "Movimento, abordagem e tentativas no Laboratório"]],
             [5.2 * cm, 3.6 * cm, 7.2 * cm])]),
       Spacer(1, 4),
@@ -227,7 +227,7 @@ s += [P("Cronograma", h1),
              ["28/11–02/12", "Novo teste com colegas da turma + formulário de feedback (opcional)", "Equipe"],
              ["03–06/12", "Iteração das regras a partir do feedback; artes finais (tabuleiro, cartas, Roda)", "Equipe"],
              ["07–09/12", "Repositório GitHub (PDF de regras + artes), slides da apresentação", "Equipe"],
-             ["10/12", "Ajuste de balanceamento (Embaixada e QG valem ao passar; vitória com 8 PI), revisão e ensaio", "Equipe"],
+             ["10/12", "Ajuste de balanceamento (Embaixada e QG valem ao passar; até 25 rodadas), revisão e ensaio", "Equipe"],
              ["11/12", "Entrega no Classroom e apresentação", "Equipe"]],
             [3 * cm, 10 * cm, 3 * cm])]
 
@@ -238,7 +238,7 @@ s += [P("Sessão de teste e feedback", h1),
       *B(["Participantes: 3 jogadores (Lucas Gomes, Pedro Passos e Natan Brasil).",
           "Feedback: o grupo achou o jogo muito legal e intuitivo; foi mais complexo de jogar por ser a primeira partida.",
           "Mudança aplicada: trocamos os avatares dos agentes ao final do teste.",
-          "Ajuste de balanceamento: simulamos 1.200 partidas com as regras pela versão digital do jogo. Como era preciso parar exatamente na Embaixada e no QG, quase não havia entregas e ninguém chegava aos 12 PI. Agora passar por essas casas também vale e a vitória é com 8 PI: o vencedor chega lá em 70% a 80% das partidas, por volta da rodada 11.",
+          "Ajuste de balanceamento: simulamos 1.200 partidas com as regras pela versão digital do jogo. Como era preciso parar exatamente na Embaixada e no QG, quase não havia entregas e ninguém chegava aos 12 PI. Agora passar por essas casas também vale e a partida vai até 25 rodadas: com 4 jogadores, o vencedor chega aos 12 PI em cerca de 95% das partidas, por volta da rodada 19.",
           "Próximo passo: repetir o teste com colegas da turma, usando o roteiro, o pré/pós-teste e o formulário da pasta teste/ do repositório, e registrar novas melhorias."])]
 
 # ---------- Definições gerais ----------
@@ -247,7 +247,7 @@ s += [KeepTogether([P("Definições gerais", h1),
              ["Plataformas", "Jogo físico impresso (A4); arquivos e regras disponíveis no GitHub"],
              ["Quantidade de níveis", "2 níveis: Nível 1 — Cifra de César; Nível 2 — Protocolo Substituição (+ modo iniciante opcional)"],
              ["Quantidade de vilões/inimigos", "Até 3 agências rivais (os outros jogadores) e 16 eventos de cenário"],
-             ["Público alvo", "Estudantes de Computação e áreas afins (a partir de 15 anos) iniciando em criptografia; 2 a 4 jogadores; 30–40 min"],
+             ["Público alvo", "Estudantes de Computação e áreas afins (a partir de 15 anos) iniciando em criptografia; 2 a 4 jogadores; 30–60 min"],
              ["Puzzles", "Quebra de cifras de César por força bruta guiada (dado + pistas) e de substituição por análise de frequência"]],
             [4.6 * cm, 11.4 * cm], header=False)])]
 

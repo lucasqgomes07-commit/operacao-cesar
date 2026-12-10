@@ -48,7 +48,7 @@ TEAM = "Lucas Gomes · Pedro Passos · Natan Brasil · Henrique Dutra"
 
 # =============================================================== REGRAS
 s = [Spacer(1, 3 * cm), P("OPERAÇÃO CÉSAR", title), Spacer(1, 6), P("Manual de Regras", sub), Spacer(1, 0.8 * cm),
-     P("2 a 4 jogadores · 30 a 40 minutos · a partir de 15 anos", center),
+     P("2 a 4 jogadores · 30 a 60 minutos · a partir de 15 anos", center),
      P("Um jogo de tabuleiro sobre Criptografia: Cifra de César e Cifra de Substituição", center),
      Spacer(1, 1.5 * cm), P(f"Equipe: {TEAM}", center),
      P("CESUPA · Ciência da Computação · Resolução Discreta de Problemas · Prof. Pedro Girotto", center),
@@ -60,8 +60,8 @@ s += [P("1. A história", h1),
         "Embaixadas, <b>cifrá-las</b>, levá-las até o seu QG sem que sejam roubadas e, ao mesmo tempo, interceptar e "
         "<b>quebrar</b> as mensagens dos rivais."),
       P("2. Objetivo", h1),
-      P("Ser o primeiro agente a juntar <b>8 Pontos de Inteligência (PI)</b>. Se ninguém chegar a 8 até o fim da "
-        "rodada 12, vence quem tiver mais PI (desempate: quem quebrou mais envelopes no Laboratório)."),
+      P("Ser o primeiro agente a juntar <b>12 Pontos de Inteligência (PI)</b>. Se ninguém chegar a 12 até o fim da "
+        "rodada 25, vence quem tiver mais PI (desempate: quem quebrou mais envelopes no Laboratório)."),
       P("3. A Cifra de César em 1 minuto", h1),
       P("Na Cifra de César, cada letra da mensagem é trocada pela letra que está <b>k posições à frente</b> no alfabeto. "
         "O número k é a <b>chave</b>. Depois do Z, volta para o A. Para decifrar, ande k posições para trás."),
@@ -165,7 +165,7 @@ s += [P("10. Protocolo Substituição (Nível 2)", h1),
       P("12. Variantes", h1),
       *B(["<b>Modo iniciante:</b> use só as Cartas de Chave de 1 a 10, só Missões de até 5 letras e jogue sem o Protocolo Substituição.",
           "<b>Modo avançado:</b> cada agência usa a sua habilidade especial (descrita na Ficha de Agente).",
-          "<b>Partida rápida (20 min):</b> vitória com 6 PI e Substituição liberada desde a rodada 3."]),
+          "<b>Partida rápida (20 a 30 min):</b> vitória com 8 PI e Substituição liberada desde a rodada 3."]),
       P("13. Dúvidas frequentes", h1),
       table([["Pergunta", "Resposta"],
              ["Posso olhar a Carta de Missão de um envelope que interceptei?", "Não. Só o dono vê. Ela serve para conferir a palavra que você anunciar."],
