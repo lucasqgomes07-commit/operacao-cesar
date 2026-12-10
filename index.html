@@ -108,7 +108,7 @@ table{border-collapse:collapse;font-size:14px}td{padding:3px 8px 3px 0;vertical-
       <p class="hint" style="margin-top:0">2 a 4 agentes passando o celular. Cada um vê a própria ficha só na sua vez.</p>
       <div class="stack" id="localNames" style="gap:8px"></div>
       <h3>Variante</h3>
-      <select id="optMode"><option value="normal">Normal: 8 PI, Substituição a partir da rodada 6</option><option value="iniciante">Iniciante: chaves 1 a 10, missões de até 5 letras, sem Substituição</option><option value="rapida">Partida rápida: 6 PI, Substituição a partir da rodada 3</option></select>
+      <select id="optMode"><option value="normal">Normal: 12 PI, Substituição a partir da rodada 6</option><option value="iniciante">Iniciante: chaves 1 a 10, missões de até 5 letras, sem Substituição</option><option value="rapida">Partida rápida: 8 PI, Substituição a partir da rodada 3</option></select>
       <label class="row hint" style="margin-top:8px"><input type="checkbox" id="optAdv" style="width:20px;height:20px"> Modo avançado (habilidades das agências)</label>
       <div class="row" style="margin-top:10px"><button class="ghost" id="btnLocal">Começar aqui</button></div>
     </div>
@@ -162,7 +162,7 @@ table{border-collapse:collapse;font-size:14px}td{padding:3px 8px 3px 0;vertical-
           <tr><td><b>Informante</b></td><td>Pista sobre a chave de um rival. Use agora ou guarde (máximo 3).</td></tr>
           <tr><td><b>Esconderijo</b></td><td>Troque a sua chave ou adote o Protocolo Substituição (perde o próximo turno).</td></tr>
           <tr><td><b>Túnel</b></td><td>Saia no outro túnel da mesma letra.</td></tr>
-          <tr><td><b>Vitória</b></td><td>8 PI (6 na partida rápida). Se ninguém chegar até o fim da rodada 25, vence quem tiver mais PI; desempate por envelopes quebrados.</td></tr>
+          <tr><td><b>Vitória</b></td><td>12 PI (8 na partida rápida). Se ninguém chegar até o fim da rodada 25, vence quem tiver mais PI; desempate por envelopes quebrados.</td></tr>
         </table>
       </details>
     </div>
@@ -208,7 +208,7 @@ const INF_CARDS=[['Paridade','Pergunte a um rival: “Sua chave atual é PAR?”
 const INF_TEST={Paridade:k=>k%2===0,Metade:k=>k>12,'Faixa baixa':k=>k>=1&&k<=8,'Faixa alta':k=>k>=18&&k<=25,'Múltiplo de 3':k=>k%3===0,'Múltiplo de 5':k=>k%5===0};
 const EV_CARDS=[['Blecaute','Até o fim da rodada ninguém pode fazer abordagens.'],['Vazamento de chave','O jogador à sua esquerda diz se a chave dele é par ou ímpar.'],['Agente duplo','Troque um envelope que você carrega por um envelope de um rival (sem olhar).'],['Ventania no porto','Todos os agentes que estão em casas de Rua voltam 2 casas.'],['Novo Protocolo','A partir de agora, o Protocolo Substituição está liberado para todos.'],['Correio expresso','Avance direto até o QG da sua agência no sentido do movimento.'],['Operação pente-fino','Todos que carregam 2 ou mais envelopes devolvem 1 (descartado).'],['Rádio grampeado','Escolha um rival: ele deve trocar de chave no próximo turno ou perder 1 PI.'],['Noite sem lua','Você pode mover-se 1 casa a mais ou a menos neste turno.'],['Criptoanalista convidado','No seu próximo Laboratório, role 2 dados e some as chaves testadas.'],['Ponto de encontro','Escolha um rival e mova o seu peão para a casa dele; faça uma abordagem.'],['Burocracia','Pule o seu próximo turno, mas compre 1 Carta Informante agora.'],['Chave reutilizada','Se você nunca trocou de chave, perde 1 PI. Se já trocou, ganhe 1 PI.'],['Mensageiro leal','Proteção: na próxima abordagem contra você, o atacante precisa vencer por 2 ou mais.'],['Interferência','Todos os jogadores passam 1 Carta Informante para o jogador à esquerda.'],['Promoção','Ganhe 1 PI por organizar a rede da sua agência.']];
 const FREQ='A 14,6% · E 12,6% · O 10,7% · S 7,8% · R 6,5% · I 6,2% · N 5,0% · D 5,0% · M 4,7% · U 4,6% · T 4,3% · C 3,9%';
-const MODES={normal:{win:8,sub:6,keys:25,maxLen:9,subOk:true,lbl:'Normal'},iniciante:{win:8,sub:99,keys:10,maxLen:5,subOk:false,lbl:'Iniciante'},rapida:{win:6,sub:3,keys:25,maxLen:9,subOk:true,lbl:'Partida rápida'}};
+const MODES={normal:{win:12,sub:6,keys:25,maxLen:9,subOk:true,lbl:'Normal'},iniciante:{win:12,sub:99,keys:10,maxLen:5,subOk:false,lbl:'Iniciante'},rapida:{win:8,sub:3,keys:25,maxLen:9,subOk:true,lbl:'Partida rápida'}};
 const derange=()=>{for(;;){const p=shuffle([...A]);if(p.every((c,i)=>c!==A[i]))return p.join('')}};
 
 /* ---------- motor de regras ---------- */
