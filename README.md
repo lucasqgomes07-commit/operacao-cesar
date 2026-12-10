@@ -4,6 +4,8 @@ Serious game de tabuleiro sobre **criptografia**, feito para a disciplina **Reso
 
 **Equipe:** Lucas Gomes · Pedro Passos · Natan Brasil · Henrique Dutra
 
+**Jogue no navegador:** https://lucasqgomes07-commit.github.io/operacao-cesar/ (online, cada um no seu celular, ou num aparelho só)
+
 ## O jogo
 
 Belém, anos 60. Quatro agências de espionagem (Corvo, Raposa, Coruja e Jaguar) disputam os segredos da cidade. Cada jogador é um agente que:
@@ -13,7 +15,7 @@ Belém, anos 60. Quatro agências de espionagem (Corvo, Raposa, Coruja e Jaguar)
 3. intercepta envelopes dos rivais e tenta **quebrá-los** no Laboratório por **força bruta**, usando pistas de Informantes;
 4. a partir da rodada 6, pode adotar o **Protocolo Substituição** (alfabeto embaralhado), que resiste à força bruta mas cai por **análise de frequência**.
 
-Vence quem chegar primeiro a 12 Pontos de Inteligência. São 2 a 4 jogadores e a partida leva de 30 a 40 minutos.
+Vence quem chegar primeiro a 8 Pontos de Inteligência. A Embaixada e o QG da sua agência valem tanto ao parar quanto ao passar por eles. São 2 a 4 jogadores e a partida leva de 30 a 40 minutos.
 
 ## Conceitos de criptografia trabalhados
 

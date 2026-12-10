@@ -108,7 +108,7 @@ table{border-collapse:collapse;font-size:14px}td{padding:3px 8px 3px 0;vertical-
       <p class="hint" style="margin-top:0">2 a 4 agentes passando o celular. Cada um vê a própria ficha só na sua vez.</p>
       <div class="stack" id="localNames" style="gap:8px"></div>
       <h3>Variante</h3>
-      <select id="optMode"><option value="normal">Normal: 12 PI, Substituição a partir da rodada 6</option><option value="iniciante">Iniciante: chaves 1 a 10, missões de até 5 letras, sem Substituição</option><option value="rapida">Partida rápida: 8 PI, Substituição a partir da rodada 3</option></select>
+      <select id="optMode"><option value="normal">Normal: 8 PI, Substituição a partir da rodada 6</option><option value="iniciante">Iniciante: chaves 1 a 10, missões de até 5 letras, sem Substituição</option><option value="rapida">Partida rápida: 6 PI, Substituição a partir da rodada 3</option></select>
       <label class="row hint" style="margin-top:8px"><input type="checkbox" id="optAdv" style="width:20px;height:20px"> Modo avançado (habilidades das agências)</label>
       <div class="row" style="margin-top:10px"><button class="ghost" id="btnLocal">Começar aqui</button></div>
     </div>
@@ -154,15 +154,15 @@ table{border-collapse:collapse;font-size:14px}td{padding:3px 8px 3px 0;vertical-
       </div>
       <details class="card"><summary>Resumo das regras</summary>
         <table class="hint">
-          <tr><td><b>Turno</b></td><td>Role 1 dado e ande no sentido horário. Faça a ação da casa (opcional). Se houver agente na casa, pode abordá-lo.</td></tr>
-          <tr><td><b>Embaixada</b></td><td>Compre uma Missão (se tiver menos de 3 envelopes) e cifre a palavra com a sua chave.</td></tr>
-          <tr><td><b>Seu QG</b></td><td>Entregue envelopes decifrando: certo +3 PI (Substituição +4), errado +1. Ninguém aborda no QG do dono.</td></tr>
+          <tr><td><b>Turno</b></td><td>Role 1 dado e ande no sentido horário. Faça uma ação (opcional): a da casa onde parou, ou a da Embaixada/seu QG por onde passou. Se houver agente na casa, pode abordá-lo.</td></tr>
+          <tr><td><b>Embaixada</b></td><td>Ao parar <b>ou passar</b>: compre uma Missão (se tiver menos de 3 envelopes) e cifre a palavra com a sua chave.</td></tr>
+          <tr><td><b>Seu QG</b></td><td>Ao parar <b>ou passar</b>, entregue envelopes decifrando: certo +3 PI (Substituição +4), errado +1. Ninguém aborda no QG do dono.</td></tr>
           <tr><td><b>Laboratório</b></td><td>César: role o dado e teste essa quantidade de chaves. Substituição: carta de Frequência revela uma letra. Acertou a palavra: +2 PI e o dono perde 1.</td></tr>
           <tr><td><b>Abordagem</b></td><td>Os dois rolam 1 dado. Maior vence e pega 1 envelope à escolha. Empate falha.</td></tr>
           <tr><td><b>Informante</b></td><td>Pista sobre a chave de um rival. Use agora ou guarde (máximo 3).</td></tr>
           <tr><td><b>Esconderijo</b></td><td>Troque a sua chave ou adote o Protocolo Substituição (perde o próximo turno).</td></tr>
           <tr><td><b>Túnel</b></td><td>Saia no outro túnel da mesma letra.</td></tr>
-          <tr><td><b>Vitória</b></td><td>12 PI (8 na partida rápida). Se ninguém chegar até o fim da rodada 12, vence quem tiver mais PI; desempate por envelopes quebrados.</td></tr>
+          <tr><td><b>Vitória</b></td><td>8 PI (6 na partida rápida). Se ninguém chegar até o fim da rodada 12, vence quem tiver mais PI; desempate por envelopes quebrados.</td></tr>
         </table>
       </details>
     </div>
@@ -208,7 +208,7 @@ const INF_CARDS=[['Paridade','Pergunte a um rival: “Sua chave atual é PAR?”
 const INF_TEST={Paridade:k=>k%2===0,Metade:k=>k>12,'Faixa baixa':k=>k>=1&&k<=8,'Faixa alta':k=>k>=18&&k<=25,'Múltiplo de 3':k=>k%3===0,'Múltiplo de 5':k=>k%5===0};
 const EV_CARDS=[['Blecaute','Até o fim da rodada ninguém pode fazer abordagens.'],['Vazamento de chave','O jogador à sua esquerda diz se a chave dele é par ou ímpar.'],['Agente duplo','Troque um envelope que você carrega por um envelope de um rival (sem olhar).'],['Ventania no porto','Todos os agentes que estão em casas de Rua voltam 2 casas.'],['Novo Protocolo','A partir de agora, o Protocolo Substituição está liberado para todos.'],['Correio expresso','Avance direto até o QG da sua agência no sentido do movimento.'],['Operação pente-fino','Todos que carregam 2 ou mais envelopes devolvem 1 (descartado).'],['Rádio grampeado','Escolha um rival: ele deve trocar de chave no próximo turno ou perder 1 PI.'],['Noite sem lua','Você pode mover-se 1 casa a mais ou a menos neste turno.'],['Criptoanalista convidado','No seu próximo Laboratório, role 2 dados e some as chaves testadas.'],['Ponto de encontro','Escolha um rival e mova o seu peão para a casa dele; faça uma abordagem.'],['Burocracia','Pule o seu próximo turno, mas compre 1 Carta Informante agora.'],['Chave reutilizada','Se você nunca trocou de chave, perde 1 PI. Se já trocou, ganhe 1 PI.'],['Mensageiro leal','Proteção: na próxima abordagem contra você, o atacante precisa vencer por 2 ou mais.'],['Interferência','Todos os jogadores passam 1 Carta Informante para o jogador à esquerda.'],['Promoção','Ganhe 1 PI por organizar a rede da sua agência.']];
 const FREQ='A 14,6% · E 12,6% · O 10,7% · S 7,8% · R 6,5% · I 6,2% · N 5,0% · D 5,0% · M 4,7% · U 4,6% · T 4,3% · C 3,9%';
-const MODES={normal:{win:12,sub:6,keys:25,maxLen:9,subOk:true,lbl:'Normal'},iniciante:{win:12,sub:99,keys:10,maxLen:5,subOk:false,lbl:'Iniciante'},rapida:{win:8,sub:3,keys:25,maxLen:9,subOk:true,lbl:'Partida rápida'}};
+const MODES={normal:{win:8,sub:6,keys:25,maxLen:9,subOk:true,lbl:'Normal'},iniciante:{win:8,sub:99,keys:10,maxLen:5,subOk:false,lbl:'Iniciante'},rapida:{win:6,sub:3,keys:25,maxLen:9,subOk:true,lbl:'Partida rápida'}};
 const derange=()=>{for(;;){const p=shuffle([...A]);if(p.every((c,i)=>c!==A[i]))return p.join('')}};
 
 /* ---------- motor de regras ---------- */
@@ -235,7 +235,7 @@ function setupGame(s){
 }
 function startTurn(s){
   for(let g=0;g<12&&s.status==='playing';g++){
-    const p=cur(s);Object.assign(s,{work:null,actionDone:false,approachDone:false,moved:false,prompt:null});
+    const p=cur(s);Object.assign(s,{work:null,actionDone:false,approachDone:false,moved:false,prompt:null,passEmb:false,passQG:false});
     if(p.skip>0){p.skip--;log(s,`${p.name} perde este turno.`);if(!advance(s))return;continue}
     s.phase=p.mustRekey?'rekey':'roll';return;
   }
@@ -296,21 +296,21 @@ function act(s,pid,a){
   switch(a.t){
    case 'rekey':if(s.phase!=='rekey')return 'Agora não.';if(a.change){rekey(s,p);log(s,`${p.name} trocou de chave (Rádio grampeado).`)}else{addPI(s,p,-1);log(s,`${p.name} não trocou de chave: −1 PI.`)}p.mustRekey=false;s.phase='roll';return null;
    case 'roll':{if(s.phase!=='roll')return 'Você já rolou.';let d=d6();let two=false;if(a.two&&s.opts.adv&&p.ag===3&&!p.abilityUsed){d+=d6();two=true;p.abilityUsed=true}
-     s.die=d;s.dieN++;p.pos=(p.pos+d)%40;s.phase='act';log(s,`${p.name} rolou ${d}${two?' (2 dados, habilidade do Jaguar)':''} e parou em ${CELLS[p.pos].n}.`);return null}
+     s.die=d;s.dieN++;const from=p.pos;p.pos=(p.pos+d)%40;s.phase='act';s.passEmb=false;s.passQG=false;for(let k=1;k<d;k++){const c=CELLS[(from+k)%40];if(c.t==='embaixada')s.passEmb=true;if(c.t==='qg'&&c.ag===p.ag)s.passQG=true}log(s,`${p.name} rolou ${d}${two?' (2 dados, habilidade do Jaguar)':''} e parou em ${CELLS[p.pos].n}.`);return null}
    case 'end':if(s.phase!=='act')return 'Role o dado primeiro.';if(w&&['steal','duplo','grampo','noite','encontro'].includes(w.kind))return 'Termine a escolha primeiro.';endTurn(s);return null;
    case 'hand':{if(w)return 'Termine a ação atual primeiro.';const c=p.hand[a.i];if(!c)return 'Carta inválida.';const e=useInf(s,p,c,a);if(e)return e;p.hand.splice(a.i,1);return null}
   }
   if(s.phase!=='act')return 'Role o dado primeiro.';
   switch(a.t){
-   case 'emb':{if(s.actionDone||cell.t!=='embaixada')return 'Ação indisponível.';if(p.env.length>=3||slotsUsed(s,p.id).length>=3)return 'Você já tem 3 envelopes.';
-     const word=draw(s,'mis');s.actionDone=true;s.work={kind:'emb',word,method:p.sub?'sub':'cesar',tries:0};log(s,`${p.name} comprou uma Missão na ${cell.n}.`);return null}
+   case 'emb':{if(s.actionDone||!(cell.t==='embaixada'||s.passEmb))return 'Ação indisponível.';if(p.env.length>=3||slotsUsed(s,p.id).length>=3)return 'Você já tem 3 envelopes.';
+     const word=draw(s,'mis');s.actionDone=true;s.work={kind:'emb',word,method:p.sub?'sub':'cesar',tries:0};log(s,`${p.name} comprou uma Missão${cell.t==='embaixada'?' na '+cell.n:' ao passar por uma Embaixada'}.`);return null}
    case 'embSubmit':{if(!w||w.kind!=='emb')return 'Nada a cifrar.';const right=w.method==='sub'?subEnc(w.word,s.alphas[p.ag]):caesar(w.word,p.key);
      if(norm(a.text)!==right){w.tries++;w.msg='A cifra não confere. Confira a chave na Roda e tente de novo.';return null}
      const used=slotsUsed(s,p.id);const num=[1,2,3].find(n=>!used.includes(n));
      p.env.push({id:'e'+Date.now().toString(36)+rnd(1e4),owner:p.id,ownerAg:p.ag,num,word:w.word,method:w.method,key:w.method==='cesar'?p.key:null,cipher:right,tested:[],rev:{},first:false});
      log(s,`${p.name} cifrou o envelope ${AG[p.ag].n} nº ${num}${w.method==='sub'?' (Substituição)':''}.`);s.work=null;return null}
    case 'embQuit':if(!w||w.kind!=='emb')return null;s.disc.mis.push(w.word);s.work=null;log(s,`${p.name} desistiu da Missão.`);return null;
-   case 'qgOpen':if(s.actionDone||cell.t!=='qg'||cell.ag!==p.ag)return 'Só no QG da sua agência.';if(!p.env.some(e=>e.owner===p.id))return 'Você não carrega envelopes da sua agência.';s.actionDone=true;s.work={kind:'qg',res:[]};return null;
+   case 'qgOpen':if(s.actionDone||!((cell.t==='qg'&&cell.ag===p.ag)||s.passQG))return 'Só ao parar ou passar no QG da sua agência.';if(!p.env.some(e=>e.owner===p.id))return 'Você não carrega envelopes da sua agência.';s.actionDone=true;s.work={kind:'qg',res:[]};return null;
    case 'qgSubmit':{if(!w||w.kind!=='qg')return 'Abra a entrega no QG.';const e=p.env.find(x=>x.id===a.envId&&x.owner===p.id);if(!e)return 'Envelope inválido.';
      const ok=norm(a.text)===e.word;const g=ok?(e.method==='sub'?4:3):1;addPI(s,p,g);discardEnv(s,p,e.id);
      log(s,`${p.name} entregou o envelope nº ${e.num} no QG: ${ok?`decifrou ${e.word} certo`:'decifrou errado, mensagem corrompida'}. +${g} PI.`);w.res.push(`Nº ${e.num}: ${ok?'certo':'errado (era '+e.word+')'} +${g} PI`);checkWin(s);return null}
@@ -472,7 +472,10 @@ function turnHTML(){
     if(cl.t==='evento')b='<button data-a="evDraw">Comprar Evento</button>';
     if(cl.t==='tunel')b=`<button data-a="tunnel">Sair no outro Túnel ${cl.tl}</button>`;
     if(cl.t==='esconderijo')b=`<button data-a="hideKey">Trocar de chave</button>${subOpen(S)&&!c.sub?'<button class="ghost" data-a="hideSub">Adotar Substituição</button>':''}`;
-    h+=`<div class="box"><b>${esc(cl.n)}</b><p class="hint" style="margin:4px 0 8px">${ACT_TXT[cl.t]}</p><div class="row">${b}</div></div>`;
+    const full=c.env.length>=3||slotsUsed(S,c.id).length>=3;let extra='';
+    if(S.passEmb&&cl.t!=='embaixada')extra+=`<button class="ghost" data-a="emb" ${full?'disabled':''}>Comprar Missão (passou por uma Embaixada)</button>`;
+    if(S.passQG&&!(cl.t==='qg'&&cl.ag===c.ag)&&c.env.some(e=>e.owner===c.id))extra+='<button class="ghost" data-a="qgOpen">Entregar envelopes (passou pelo seu QG)</button>';
+    h+=`<div class="box"><b>${esc(cl.n)}</b><p class="hint" style="margin:4px 0 8px">${ACT_TXT[cl.t]}${extra?' A Embaixada e o seu QG também valem quando você passa por eles; escolha uma ação:':''}</p><div class="row">${b}${extra}</div></div>`;
   }
   if(!w&&!S.approachDone){const ts=S.players.filter(t=>canApproach(S,c,t));if(ts.length)h+=`<div class="box red"><b>Abordagem</b><p class="hint" style="margin:4px 0 8px">Os dois rolam 1 dado. Maior vence e pega 1 envelope.</p><div class="row">${ts.map(t=>`<button class="red" data-a="approach" data-t="${t.id}">Abordar ${esc(t.name)} (${t.env.length} env.)</button>`).join('')}</div></div>`;
     else if(S.players.some(t=>t.id!==c.id&&t.pos===c.pos))h+=`<p class="hint">Há agente nesta casa, mas a abordagem não é possível agora (sem envelopes, QG do dono, Blecaute ou você já tem 3 envelopes).</p>`}
