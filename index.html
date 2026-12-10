@@ -366,7 +366,7 @@ $('#btnLocal').addEventListener('click',()=>{
 });
 
 /* ---------- online (servidores de mensagens MQTT: funciona em 4G/5G e Wi-Fi) ---------- */
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'];
+const BROKERS=[{u:'wss://public.cloud.shiftr.io',o:{username:'public',password:'public'}},{u:'wss://broker.emqx.io:8084/mqtt'},{u:'wss://broker.hivemq.com:8884/mqtt'},{u:'wss://test.mosquitto.org:8081'}]; // o primeiro usa a porta 443, que redes de faculdade não bloqueiam
 const TBASE='operacao-cesar-lqg/v4/';
 let clis=[],subs=[],isHost=false,room='',joinTimer=null,helloTimer=null,joinInfo=null,seen=new Set();
 const T=k=>TBASE+room+'/'+k;
@@ -375,7 +375,7 @@ function cleanNet(){clearTimeout(joinTimer);clearInterval(helloTimer);clis.forEa
 function connectAll(onFirst,onFail){
   if(typeof mqtt==='undefined'){onFail('Não deu para carregar o modo online. Verifique a internet.');return}
   let first=false,failed=0;
-  BROKERS.forEach(u=>{let c;try{c=mqtt.connect(u,{clientId:'oc_'+me+'_'+rnd(1e6),clean:true,connectTimeout:8000,reconnectPeriod:4000,keepalive:30})}catch(e){if(++failed===BROKERS.length)onFail('Não consegui conectar ao servidor do jogo.');return}
+  BROKERS.forEach(b=>{let c;try{c=mqtt.connect(b.u,Object.assign({clientId:'oc_'+me+'_'+rnd(1e6),clean:true,connectTimeout:8000,reconnectPeriod:4000,keepalive:30},b.o||{}))}catch(e){if(++failed===BROKERS.length)onFail('Não consegui conectar ao servidor do jogo.');return}
     let ok=false;const t=setTimeout(()=>{if(!ok&&++failed===BROKERS.length&&!first)onFail('Não consegui conectar ao servidor do jogo. Verifique a internet e tente de novo.')},9000);
     c.on('connect',()=>{ok=true;clearTimeout(t);if(!clis.includes(c)){clis.push(c);c.on('message',onMsg)}if(subs.length)c.subscribe(subs.map(T),{qos:1});if(!first){first=true;onFirst()}});
     c.on('error',()=>{});
