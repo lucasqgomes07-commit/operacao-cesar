@@ -447,7 +447,7 @@ function boardHTML(){
   return cells+`<div class="center"><div class="sm">Belém, anos 60</div><div class="big">Rodada ${Math.min(S.round,MAXR)}/${MAXR}</div><div class="sm">Vitória: ${m.win} PI · ${esc(m.lbl)}${S.opts.adv?' · avançado':''}</div><div class="sm">Substituição: ${!m.subOk?'desligada':subOpen(S)?'liberada':'a partir da rodada '+m.sub}${S.blackout===S.round?' · Blecaute':''}</div><div class="sm">Sentido horário ↻</div></div>`;
 }
 $('#board').addEventListener('click',e=>{const b=e.target.closest('[data-cell]');if(!b)return;selCell=+b.dataset.cell;const cl=CELLS[selCell];const here=S.players.filter(p=>p.pos===selCell).map(p=>p.name);$('#cellInfo').textContent=`Casa ${selCell}: ${cl.n}. ${ACT_TXT[cl.t]}${here.length?' Aqui: '+here.join(', ')+'.':''}`;renderBoardOnly()});
-function renderBoardOnly(){$('#board').innerHTML=boardHTML()}
+function renderBoardOnly(){setHTML($('#board'),boardHTML())}
 
 const opts=(arr,f)=>arr.map(f).join('');
 const envLabel=e=>`Envelope ${esc(AG[e.ownerAg].n)} nº ${e.num}${e.method==='sub'?' · Substituição':''}`;
@@ -528,6 +528,17 @@ function fichaHTML(){
   if(isLocal())h+=`<button class="ghost sm" data-a="hideFicha" style="margin-top:10px">Esconder ficha</button>`;
   return h;
 }
+// Redesenha um painel sem apagar o que a pessoa está digitando (bug do iPhone)
+function fieldKey(el){const f=el.closest('[data-f]');return (f?f.dataset.f+'|'+(f.dataset.env||''):'')+'|'+(el.id||el.name||'')}
+function setHTML(el,html){
+  if(el._last===html)return;
+  const act=document.activeElement;const saved=new Map();let focusKey=null,selS=null,selE=null;
+  el.querySelectorAll('input[type=text],select').forEach(i=>{const k=fieldKey(i);saved.set(k,i.value);if(i===act){focusKey=k;try{selS=i.selectionStart;selE=i.selectionEnd}catch(e){}}});
+  const openD=[...el.querySelectorAll('details')].map(d=>d.open);
+  el.innerHTML=html;el._last=html;
+  el.querySelectorAll('input[type=text],select').forEach(i=>{const k=fieldKey(i);if(saved.has(k)&&saved.get(k)){i.value=saved.get(k)}if(k===focusKey){i.focus({preventScroll:true});try{if(selS!=null)i.setSelectionRange(selS,selE)}catch(e){}}});
+  el.querySelectorAll('details').forEach((d,i)=>{if(openD[i])d.open=true});
+}
 function render(){
   const st=S?S.status:null;
   $('#setup').classList.toggle('hide',!!S);$('#lobby').classList.toggle('hide',st!=='lobby');$('#game').classList.toggle('hide',!(st==='playing'||st==='done'));
@@ -539,8 +550,8 @@ function render(){
     $('#lobbyHint').textContent=host?(S.players.length<2?'Esperando pelo menos mais 1 agente…':'Todos prontos? Comece a missão.'):'Esperando quem criou a sala começar…';return}
   const V=viewer();if(revealFor!==V){reveal=false;revealFor=V}
   renderBoardOnly();
-  $('#turnCard').innerHTML=turnHTML();lastDieN=S.dieN;
-  $('#fichaCard').innerHTML=fichaHTML();
+  setHTML($('#turnCard'),turnHTML());lastDieN=S.dieN;
+  setHTML($('#fichaCard'),fichaHTML());
   $('#players').innerHTML=S.players.map((p,i)=>`<div class="pl ${i===S.turn&&st==='playing'?'now':''}"><span class="dot" style="background:${AG[p.ag].c}"></span><span class="nm">${esc(p.name)}${mode==='online'&&p.id===me?' (você)':''}</span><span class="hint">${p.env.length} env.</span><span class="pibar"><i style="width:${Math.min(100,p.pi/M(S).win*100)}%"></i></span><b>${p.pi}</b></div>`).join('');
   $('#log').innerHTML=(S.log||[]).slice(1,20).map(l=>`<li>${esc(l)}</li>`).join('');
 }
@@ -565,7 +576,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   if(a==='noite')return dispatch({t:'noite',d:+b.dataset.v});
   if(a==='encontro')return dispatch({t:'encontro',target:val('eT')});
 });
-document.addEventListener('submit',e=>{const f=e.target.closest('[data-f]');if(!f)return;e.preventDefault();const text=f.elements.text.value;if(!norm(text))return;
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-f]');if(!f)return;e.preventDefault();const text=f.elements.text.value;if(!norm(text))return;f.elements.text.value='';
   const k=f.dataset.f;if(k==='qgSubmit')dispatch({t:'qgSubmit',envId:f.dataset.env,text});else dispatch({t:k,text})});
 
 /* ---------- Roda de Cifra ---------- */

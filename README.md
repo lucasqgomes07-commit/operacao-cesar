@@ -15,7 +15,7 @@ Belém, anos 60. Quatro agências de espionagem (Corvo, Raposa, Coruja e Jaguar)
 3. intercepta envelopes dos rivais e tenta **quebrá-los** no Laboratório por **força bruta**, usando pistas de Informantes;
 4. a partir da rodada 6, pode adotar o **Protocolo Substituição** (alfabeto embaralhado), que resiste à força bruta mas cai por **análise de frequência**.
 
-Vence quem chegar primeiro a 8 Pontos de Inteligência. A Embaixada e o QG da sua agência valem tanto ao parar quanto ao passar por eles. São 2 a 4 jogadores e a partida leva de 30 a 40 minutos.
+Vence quem chegar primeiro a 12 Pontos de Inteligência (ou quem tiver mais pontos ao fim da rodada 25). A Embaixada e o QG da sua agência valem tanto ao parar quanto ao passar por eles. São 2 a 4 jogadores e a partida leva de 30 a 60 minutos.
 
 ## Conceitos de criptografia trabalhados
 
